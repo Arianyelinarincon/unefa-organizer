@@ -1,0 +1,70 @@
+{
+  "name": "Tarea",
+  "type": "object",
+  "properties": {
+    "titulo": {
+      "type": "string",
+      "description": "Nombre de la tarea o evaluaci\u00f3n"
+    },
+    "materia": {
+      "type": "string",
+      "description": "Nombre de la materia"
+    },
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "examen",
+        "trabajo",
+        "practica",
+        "exposicion",
+        "proyecto",
+        "quiz",
+        "tarea"
+      ],
+      "description": "Tipo de evaluaci\u00f3n"
+    },
+    "fecha_entrega": {
+      "type": "string",
+      "format": "date",
+      "description": "Fecha de entrega o evaluaci\u00f3n"
+    },
+    "porcentaje_nota": {
+      "type": "number",
+      "description": "Porcentaje que representa en la nota final (0-100)"
+    },
+    "dificultad": {
+      "type": "number",
+      "description": "Nivel de dificultad estimada (1-10)"
+    },
+    "completada": {
+      "type": "boolean",
+      "default": false,
+      "description": "Si la tarea ya fue completada"
+    },
+    "descripcion": {
+      "type": "string",
+      "description": "Descripci\u00f3n o detalles adicionales"
+    },
+    "prioridad": {
+      "type": "string",
+      "enum": [
+        "rojo",
+        "naranja",
+        "verde"
+      ],
+      "description": "Prioridad calculada por el sistema experto"
+    },
+    "puntuacion_prioridad": {
+      "type": "number",
+      "description": "Puntuaci\u00f3n num\u00e9rica del sistema experto"
+    }
+  },
+  "required": [
+    "titulo",
+    "materia",
+    "tipo",
+    "fecha_entrega",
+    "porcentaje_nota",
+    "dificultad"
+  ]
+}

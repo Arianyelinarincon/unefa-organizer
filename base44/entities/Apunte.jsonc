@@ -1,0 +1,43 @@
+{
+  "name": "Apunte",
+  "type": "object",
+  "properties": {
+    "titulo": {
+      "type": "string",
+      "description": "T\u00edtulo del apunte"
+    },
+    "materia": {
+      "type": "string",
+      "description": "Materia a la que pertenece el apunte"
+    },
+    "contenido": {
+      "type": "string",
+      "description": "Contenido completo del apunte (texto enriquecido)"
+    },
+    "etiquetas": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Etiquetas o palabras clave"
+    },
+    "color": {
+      "type": "string",
+      "enum": [
+        "indigo",
+        "cyan",
+        "emerald",
+        "amber",
+        "rose",
+        "purple"
+      ],
+      "default": "indigo",
+      "description": "Color de identificaci\u00f3n del apunte"
+    }
+  },
+  "required": [
+    "titulo",
+    "materia",
+    "contenido"
+  ]
+}
