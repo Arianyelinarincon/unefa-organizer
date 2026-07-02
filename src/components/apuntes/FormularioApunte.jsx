@@ -1,8 +1,10 @@
-import { useState } from 'react';
-import { X, Save, Loader2, Tag, Plus } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { X, Save, Loader2, Tag, Plus, Image } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getMaterias } from '@/lib/userProfile';
 import ReactQuill from 'react-quill';
+import 'react-quill/dist/quill.snow.css';
+import SubirImagen from '@/components/SubirImagen';
 
 const COLORES = [
   { value: 'indigo', label: 'Índigo', cls: 'bg-indigo-500' },
@@ -22,9 +24,28 @@ export default function FormularioApunte({ apunte = null, onGuardar, onCancelar,
     contenido: '',
     etiquetas: [],
     color: 'indigo',
+    imagenes: [],
+    videos: [],
     ...apunte,
   });
   const [tagInput, setTagInput] = useState('');
+
+  // Recuperar medios de localStorage (para web)
+  useEffect(() => {
+    if (!apunte?.imagenes?.length && !apunte?.videos?.length) {
+      try {
+        const mediaTemp = JSON.parse(localStorage.getItem('unefa_media_temp') || '[]');
+        if (mediaTemp.length > 0) {
+          const imagenes = mediaTemp.filter(m => !m.esVideo);
+          const videos = mediaTemp.filter(m => m.esVideo);
+          if (imagenes.length > 0) setForm(prev => ({ ...prev, imagenes }));
+          if (videos.length > 0) setForm(prev => ({ ...prev, videos }));
+        }
+      } catch (e) {
+        console.log('No se pudieron recuperar medios temporales');
+      }
+    }
+  }, []);
 
   const handleChange = (field, value) => {
     setForm(prev => ({ ...prev, [field]: value }));
@@ -42,18 +63,60 @@ export default function FormularioApunte({ apunte = null, onGuardar, onCancelar,
     handleChange('etiquetas', form.etiquetas.filter(t => t !== tag));
   };
 
-  const handleSubmit = (e) => {
+  const handleAgregarImagen = (imagen) => {
+    handleChange('imagenes', [...form.imagenes, imagen]);
+  };
+
+  const handleEliminarImagen = (id) => {
+    handleChange('imagenes', form.imagenes.filter(img => img.id !== id));
+  };
+
+  const handleAgregarVideo = (video) => {
+    handleChange('videos', [...form.videos, video]);
+  };
+
+  const handleEliminarVideo = (id) => {
+    handleChange('videos', form.videos.filter(v => v.id !== id));
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.titulo.trim() || !form.materia.trim()) return;
-    onGuardar(form);
+    
+    if (!form.titulo.trim()) {
+      alert('Por favor ingresa un título');
+      return;
+    }
+    if (!form.materia.trim()) {
+      alert('Por favor ingresa una materia');
+      return;
+    }
+
+    // Limpiar localStorage temporal después de guardar
+    localStorage.removeItem('unefa_media_temp');
+
+    const datosAGuardar = {
+      ...form,
+      imagenes: form.imagenes.map(img => ({
+        id: img.id,
+        url: img.url,
+        nombre: img.nombre || 'imagen.jpg',
+      })),
+      videos: form.videos.map(v => ({
+        id: v.id,
+        url: v.url,
+        nombre: v.nombre || 'video.mp4',
+      }))
+    };
+
+    await onGuardar(datosAGuardar);
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       {/* Título */}
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-          Título *
+        <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide">
+          📌 Título *
         </label>
         <input
           type="text"
@@ -61,14 +124,14 @@ export default function FormularioApunte({ apunte = null, onGuardar, onCancelar,
           onChange={e => handleChange('titulo', e.target.value)}
           placeholder="Ej: Leyes de Newton - Resumen"
           required
-          className="w-full px-3 py-2.5 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground/50 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition"
+          className="w-full px-4 py-3 rounded-xl bg-card border-2 border-border text-foreground placeholder:text-muted-foreground/50 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition"
         />
       </div>
 
       {/* Materia */}
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-          Materia *
+        <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide">
+          📚 Materia *
         </label>
         <input
           type="text"
@@ -77,7 +140,7 @@ export default function FormularioApunte({ apunte = null, onGuardar, onCancelar,
           placeholder="Ej: Física I"
           required
           list="materias-apunte-list"
-          className="w-full px-3 py-2.5 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground/50 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition"
+          className="w-full px-4 py-3 rounded-xl bg-card border-2 border-border text-foreground placeholder:text-muted-foreground/50 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition"
         />
         <datalist id="materias-apunte-list">
           {MATERIAS_SUGERIDAS.map(m => <option key={m} value={m} />)}
@@ -86,8 +149,8 @@ export default function FormularioApunte({ apunte = null, onGuardar, onCancelar,
 
       {/* Color */}
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-          Color de Identificación
+        <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide">
+          🎨 Color de Identificación
         </label>
         <div className="flex gap-2">
           {COLORES.map(c => (
@@ -108,10 +171,10 @@ export default function FormularioApunte({ apunte = null, onGuardar, onCancelar,
 
       {/* Contenido */}
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-          Contenido *
+        <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide">
+          📝 Contenido *
         </label>
-        <div className="rounded-lg overflow-hidden border border-border [&_.ql-toolbar]:bg-secondary [&_.ql-toolbar]:border-border [&_.ql-toolbar]:border-b [&_.ql-container]:bg-secondary [&_.ql-container]:border-0 [&_.ql-editor]:text-foreground [&_.ql-editor]:min-h-[150px] [&_.ql-editor.ql-blank::before]:text-muted-foreground/50">
+        <div className="rounded-lg overflow-hidden border border-border [&_.ql-toolbar]:bg-card [&_.ql-toolbar]:border-border [&_.ql-toolbar]:border-b [&_.ql-container]:bg-card [&_.ql-container]:border-0 [&_.ql-editor]:text-foreground [&_.ql-editor]:min-h-[150px] [&_.ql-editor.ql-blank::before]:text-muted-foreground/50">
           <ReactQuill
             value={form.contenido}
             onChange={val => handleChange('contenido', val)}
@@ -129,9 +192,26 @@ export default function FormularioApunte({ apunte = null, onGuardar, onCancelar,
         </div>
       </div>
 
+      {/* ===== SUBIR IMÁGENES Y VIDEOS ===== */}
+      <div className="space-y-1.5">
+        <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide flex items-center gap-2">
+          <Image className="w-3 h-3" /> Archivos multimedia
+        </label>
+        <SubirImagen
+          imagenes={form.imagenes}
+          videos={form.videos}
+          onAgregarImagen={handleAgregarImagen}
+          onEliminarImagen={handleEliminarImagen}
+          onAgregarVideo={handleAgregarVideo}
+          onEliminarVideo={handleEliminarVideo}
+          maxImages={10}
+          maxVideos={5}
+        />
+      </div>
+
       {/* Etiquetas */}
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide flex items-center gap-1">
+        <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide flex items-center gap-1">
           <Tag className="w-3 h-3" /> Etiquetas
         </label>
         <div className="flex gap-2">
@@ -141,12 +221,12 @@ export default function FormularioApunte({ apunte = null, onGuardar, onCancelar,
             onChange={e => setTagInput(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } }}
             placeholder="Añadir etiqueta..."
-            className="flex-1 px-3 py-2 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground/50 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition"
+            className="flex-1 px-4 py-2.5 rounded-xl bg-card border-2 border-border text-foreground placeholder:text-muted-foreground/50 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition"
           />
           <button
             type="button"
             onClick={addTag}
-            className="px-3 py-2 rounded-lg bg-primary/20 border border-primary/30 text-primary hover:bg-primary/30 transition"
+            className="px-4 py-2.5 rounded-xl bg-primary/20 border border-primary/30 text-primary hover:bg-primary/30 transition"
           >
             <Plus className="w-4 h-4" />
           </button>
@@ -156,10 +236,10 @@ export default function FormularioApunte({ apunte = null, onGuardar, onCancelar,
             {form.etiquetas.map(tag => (
               <span
                 key={tag}
-                className="flex items-center gap-1 text-xs px-2 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary"
+                className="flex items-center gap-1 text-xs px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary"
               >
                 {tag}
-                <button type="button" onClick={() => removeTag(tag)} className="hover:text-white ml-0.5">
+                <button type="button" onClick={() => removeTag(tag)} className="hover:opacity-70 ml-0.5">
                   <X className="w-3 h-3" />
                 </button>
               </span>
@@ -173,14 +253,14 @@ export default function FormularioApunte({ apunte = null, onGuardar, onCancelar,
         <button
           type="button"
           onClick={onCancelar}
-          className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg border border-border text-muted-foreground text-sm font-medium hover:bg-secondary transition"
+          className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl border-2 border-border text-muted-foreground text-sm font-medium hover:bg-muted/50 hover:border-primary/30 transition"
         >
           <X className="w-4 h-4" /> Cancelar
         </button>
         <button
           type="submit"
           disabled={cargando}
-          className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-60 transition"
+          className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/80 disabled:opacity-60 transition-all"
         >
           {cargando ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           Guardar

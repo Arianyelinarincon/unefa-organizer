@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { ArrowLeft, Edit2, Trash2, BookOpen, Tag, GraduationCap } from 'lucide-react';
+import { ArrowLeft, Edit2, Trash2, BookOpen, Tag, GraduationCap, Image, Video } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
@@ -87,105 +87,153 @@ export default function DetalleApunte() {
   }
 
   const color = COLOR_MAP[apunte.color || 'indigo'];
+  const tieneImagenes = apunte.imagenes && apunte.imagenes.length > 0;
+  const tieneVideos = apunte.videos && apunte.videos.length > 0;
 
   return (
-    <div className="px-4 py-6 space-y-5 max-w-lg mx-auto">
-      {/* Nav */}
-      <div className="flex items-center justify-between">
-        <button
-          onClick={() => navigate(-1)}
-          className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition"
-        >
-          <ArrowLeft className="w-4 h-4" /> Volver
-        </button>
-        <div className="flex items-center gap-2">
+    <div className="min-h-screen bg-background text-foreground transition-colors duration-500">
+      <div className="px-4 py-6 space-y-5 max-w-lg mx-auto pb-28">
+        {/* Nav */}
+        <div className="flex items-center justify-between">
           <button
-            onClick={() => setEditando(true)}
-            className="w-8 h-8 rounded-lg border border-border bg-card flex items-center justify-center text-muted-foreground hover:text-foreground transition"
+            onClick={() => navigate(-1)}
+            className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition"
           >
-            <Edit2 className="w-3.5 h-3.5" />
+            <ArrowLeft className="w-4 h-4" /> Volver
           </button>
-          <button
-            onClick={handleEliminar}
-            className="w-8 h-8 rounded-lg border border-red-500/30 bg-red-500/5 flex items-center justify-center text-red-400 hover:bg-red-500/10 transition"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </div>
-
-      {editando ? (
-        <div className="space-y-4">
-          <h2 className="text-lg font-display font-bold">Editar Apunte</h2>
-          <FormularioApunte
-            apunte={apunte}
-            onGuardar={handleGuardar}
-            onCancelar={() => setEditando(false)}
-            cargando={guardando}
-          />
-        </div>
-      ) : (
-        <>
-          {/* Header del apunte */}
-          <div className={cn('rounded-2xl border p-5 space-y-3', color.bg)}>
-            <div className="flex items-center gap-2">
-              <div className={cn('w-3 h-3 rounded-full', color.dot)} />
-              <span className={cn('text-xs font-semibold', color.text)}>{apunte.materia}</span>
-            </div>
-            <h1 className="text-xl font-display font-bold text-foreground leading-snug">
-              {apunte.titulo}
-            </h1>
-            {apunte.updated_date && (
-              <p className="text-[11px] text-muted-foreground">
-                Actualizado: {format(parseISO(apunte.updated_date), "d 'de' MMMM, yyyy", { locale: es })}
-              </p>
-            )}
-            {apunte.etiquetas?.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                <Tag className="w-3 h-3 text-muted-foreground mt-0.5" />
-                {apunte.etiquetas.map((tag, i) => (
-                  <span key={i} className="text-[11px] px-2 py-0.5 rounded-full bg-white/5 text-muted-foreground border border-white/10">
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            )}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setEditando(true)}
+              className="w-8 h-8 rounded-lg border border-border bg-card flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary/30 transition"
+            >
+              <Edit2 className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={handleEliminar}
+              className="w-8 h-8 rounded-lg border border-red-500/30 bg-red-500/5 flex items-center justify-center text-red-400 hover:bg-red-500/10 transition"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
           </div>
+        </div>
 
-          {/* Contenido */}
-          <div className="rounded-xl border border-border bg-card p-4">
-            <div
-              className="prose prose-sm prose-invert max-w-none text-foreground/85 [&_h1]:text-foreground [&_h2]:text-foreground [&_h3]:text-foreground [&_strong]:text-foreground [&_code]:bg-white/10 [&_code]:px-1 [&_code]:rounded [&_blockquote]:border-l-primary/40"
-              dangerouslySetInnerHTML={{ __html: apunte.contenido }}
+        {editando ? (
+          <div className="space-y-4">
+            <h2 className="text-lg font-display font-bold text-foreground">Editar Apunte</h2>
+            <FormularioApunte
+              apunte={apunte}
+              onGuardar={handleGuardar}
+              onCancelar={() => setEditando(false)}
+              cargando={guardando}
             />
           </div>
-
-          {/* Tareas relacionadas */}
-          {tareasRelacionadas.length > 0 && (
-            <div className="space-y-3">
+        ) : (
+          <>
+            {/* Header del apunte */}
+            <div className={cn('rounded-2xl border p-5 space-y-3', color.bg)}>
               <div className="flex items-center gap-2">
-                <GraduationCap className="w-4 h-4 text-primary" />
-                <h3 className="text-sm font-semibold text-foreground">
-                  Tareas de {apunte.materia}
-                </h3>
+                <div className={cn('w-3 h-3 rounded-full', color.dot)} />
+                <span className={cn('text-xs font-semibold', color.text)}>{apunte.materia}</span>
               </div>
-              <div className="space-y-2">
-                {tareasRelacionadas.slice(0, 3).map(tarea => (
-                  <Link key={tarea.id} to={`/tarea/${tarea.id}`}>
-                    <div className="rounded-lg border border-border bg-card/50 px-3 py-2.5 flex items-center gap-2 hover:bg-card transition">
-                      <span className="text-sm">📝</span>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-medium text-foreground truncate">{tarea.titulo}</p>
-                        <p className="text-[10px] text-muted-foreground">{tarea.fecha_entrega}</p>
-                      </div>
-                    </div>
-                  </Link>
-                ))}
-              </div>
+              <h1 className="text-xl font-display font-bold text-foreground leading-snug">
+                {apunte.titulo}
+              </h1>
+              {apunte.updated_date && (
+                <p className="text-[11px] text-muted-foreground">
+                  Actualizado: {format(parseISO(apunte.updated_date), "d 'de' MMMM, yyyy", { locale: es })}
+                </p>
+              )}
+              {apunte.etiquetas?.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  <Tag className="w-3 h-3 text-muted-foreground mt-0.5" />
+                  {apunte.etiquetas.map((tag, i) => (
+                    <span key={i} className="text-[11px] px-2 py-0.5 rounded-full bg-white/5 text-muted-foreground border border-white/10">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
-          )}
-        </>
-      )}
+
+            {/* Contenido */}
+            <div className="rounded-xl border border-border bg-card p-4">
+              <div
+                className="prose prose-sm prose-invert max-w-none text-foreground/85 [&_h1]:text-foreground [&_h2]:text-foreground [&_h3]:text-foreground [&_strong]:text-foreground [&_code]:bg-white/10 [&_code]:px-1 [&_code]:rounded [&_blockquote]:border-l-primary/40"
+                dangerouslySetInnerHTML={{ __html: apunte.contenido }}
+              />
+            </div>
+
+            {/* ===== IMÁGENES ===== */}
+            {tieneImagenes && (
+              <div className="rounded-2xl border-2 border-border bg-card p-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <Image className="w-4 h-4 text-primary" />
+                  <h3 className="text-sm font-bold text-foreground">📸 Imágenes ({apunte.imagenes.length})</h3>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {apunte.imagenes.map((img, index) => (
+                    <div key={index} className="relative aspect-square rounded-xl overflow-hidden border border-border">
+                      <img
+                        src={img.url}
+                        alt={`Imagen ${index + 1}`}
+                        className="w-full h-full object-cover"
+                        loading="lazy"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* ===== VIDEOS ===== */}
+            {tieneVideos && (
+              <div className="rounded-2xl border-2 border-border bg-card p-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <Video className="w-4 h-4 text-primary" />
+                  <h3 className="text-sm font-bold text-foreground">🎬 Videos ({apunte.videos.length})</h3>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {apunte.videos.map((video, index) => (
+                    <div key={index} className="relative aspect-video rounded-xl overflow-hidden border border-border bg-black/5">
+                      <video
+                        src={video.url}
+                        className="w-full h-full object-cover"
+                        controls
+                        playsInline
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Tareas relacionadas */}
+            {tareasRelacionadas.length > 0 && (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <GraduationCap className="w-4 h-4 text-primary" />
+                  <h3 className="text-sm font-semibold text-foreground">
+                    Tareas de {apunte.materia}
+                  </h3>
+                </div>
+                <div className="space-y-2">
+                  {tareasRelacionadas.slice(0, 3).map(tarea => (
+                    <Link key={tarea.id} to={`/tarea/${tarea.id}`}>
+                      <div className="rounded-lg border border-border bg-card/50 px-3 py-2.5 flex items-center gap-2 hover:bg-card transition">
+                        <span className="text-sm">📝</span>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-medium text-foreground truncate">{tarea.titulo}</p>
+                          <p className="text-[10px] text-muted-foreground">{tarea.fecha_entrega}</p>
+                        </div>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

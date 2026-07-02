@@ -29,16 +29,14 @@ export default function TarjetaTarea({ tarea, onToggleCompletada, compact = fals
   return (
     <Link to={`/tarea/${tarea.id}`}>
       <div className={cn(
-        'relative rounded-xl border p-4 transition-all duration-200 hover:scale-[1.01] active:scale-[0.99] cursor-pointer',
+        'relative rounded-xl border p-4 transition-all duration-200 hover:scale-[1.01] active:scale-[0.99] cursor-pointer bg-card',
         config.card,
         config.glow,
         tarea.completada && 'opacity-60',
         compact && 'p-3'
       )}>
-        {/* Header */}
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-start gap-2 flex-1 min-w-0">
-            {/* Toggle completada */}
             <button
               onClick={handleToggle}
               className="mt-0.5 flex-shrink-0 transition-transform hover:scale-110"
@@ -57,8 +55,8 @@ export default function TarjetaTarea({ tarea, onToggleCompletada, compact = fals
                 </span>
               </div>
               <h3 className={cn(
-                'font-semibold text-sm leading-snug',
-                tarea.completada ? 'line-through text-muted-foreground' : 'text-foreground'
+                'font-semibold text-sm leading-snug text-foreground',
+                tarea.completada ? 'line-through text-muted-foreground' : ''
               )}>
                 {tarea.titulo}
               </h3>
@@ -66,10 +64,9 @@ export default function TarjetaTarea({ tarea, onToggleCompletada, compact = fals
             </div>
           </div>
 
-          {/* Puntuación */}
           {!compact && (
             <div className={cn(
-              'flex-shrink-0 w-9 h-9 rounded-lg flex items-center justify-center text-xs font-bold border',
+              'flex-shrink-0 w-9 h-9 rounded-lg flex items-center justify-center text-xs font-bold border bg-card',
               config.badge
             )}>
               {resultado.puntuacion}
@@ -77,9 +74,8 @@ export default function TarjetaTarea({ tarea, onToggleCompletada, compact = fals
           )}
         </div>
 
-        {/* Footer */}
         {!compact && (
-          <div className="flex items-center gap-3 mt-3 pt-2 border-t border-white/5">
+          <div className="flex items-center gap-3 mt-3 pt-2 border-t border-border/50">
             <div className="flex items-center gap-1 text-xs text-muted-foreground">
               <Clock className="w-3 h-3" />
               <span className={cn(diasRestantes <= 2 && !tarea.completada ? config.text : '')}>

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">UNEFA Organizer</string>
+    <string name="title_activity_main">UNEFA Organizer</string>
+    <string name="package_name">com.unefaorganizer.app</string>
+    <string name="custom_url_scheme">com.unefaorganizer.app</string>
+</resources>

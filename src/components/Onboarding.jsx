@@ -10,7 +10,7 @@ const MATERIAS_SUGERIDAS = [
 ];
 
 export default function Onboarding({ onComplete }) {
-  const [step, setStep] = useState(1); // 1 = nombre, 2 = materias
+  const [step, setStep] = useState(1);
   const [nombre, setNombre] = useState('');
   const [materias, setMaterias] = useState([]);
   const [input, setInput] = useState('');
@@ -26,14 +26,15 @@ export default function Onboarding({ onComplete }) {
   const removeMateria = (m) => setMaterias(prev => prev.filter(x => x !== m));
 
   const handleFinish = () => {
-    savePerfil({ nombre: nombre.trim(), materias });
+    const perfil = { nombre: nombre.trim(), materias };
+    savePerfil(perfil);
+    // Forzar recarga para que la app detecte el cambio
     onComplete();
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/95 backdrop-blur-sm px-4">
       <div className="w-full max-w-sm bg-card border border-border rounded-2xl shadow-xl overflow-hidden">
-
         {/* Header */}
         <div className="bg-primary/10 border-b border-primary/20 px-6 py-5 flex flex-col items-center gap-2">
           <div className="w-12 h-12 rounded-xl bg-primary/20 border border-primary/30 flex items-center justify-center">
@@ -43,7 +44,6 @@ export default function Onboarding({ onComplete }) {
           <p className="text-xs text-muted-foreground text-center">
             Configuremos tu perfil para personalizar la app
           </p>
-          {/* Steps indicator */}
           <div className="flex items-center gap-2 mt-1">
             <div className={cn('w-6 h-1.5 rounded-full transition-all', step >= 1 ? 'bg-primary' : 'bg-border')} />
             <div className={cn('w-6 h-1.5 rounded-full transition-all', step >= 2 ? 'bg-primary' : 'bg-border')} />
@@ -51,8 +51,6 @@ export default function Onboarding({ onComplete }) {
         </div>
 
         <div className="px-6 py-5 space-y-5">
-
-          {/* Step 1: Nombre */}
           {step === 1 && (
             <>
               <div className="space-y-2">
@@ -79,7 +77,6 @@ export default function Onboarding({ onComplete }) {
             </>
           )}
 
-          {/* Step 2: Materias */}
           {step === 2 && (
             <>
               <div className="space-y-3">
@@ -87,7 +84,6 @@ export default function Onboarding({ onComplete }) {
                   <BookOpen className="w-3.5 h-3.5" /> Agrega tus materias
                 </label>
 
-                {/* Input */}
                 <div className="flex gap-2">
                   <input
                     autoFocus
@@ -114,7 +110,6 @@ export default function Onboarding({ onComplete }) {
                   </button>
                 </div>
 
-                {/* Sugerencias rápidas */}
                 <div className="flex flex-wrap gap-1.5">
                   {MATERIAS_SUGERIDAS.filter(s => !materias.includes(s)).slice(0, 8).map(s => (
                     <button
@@ -128,7 +123,6 @@ export default function Onboarding({ onComplete }) {
                   ))}
                 </div>
 
-                {/* Materias agregadas */}
                 {materias.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     {materias.map(m => (

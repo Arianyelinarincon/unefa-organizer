@@ -1,0 +1,17 @@
+{
+  "name": "UNEFA Académico",
+  "short_name": "UNEFA",
+  "description": "Organizador académico para estudiantes",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#3B82F6",
+  "icons": [
+    {
+      "src": "/unefaorganizer.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

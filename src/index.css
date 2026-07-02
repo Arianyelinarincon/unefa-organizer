@@ -6,70 +6,123 @@
 
 @layer base {
   :root {
-    --background: 245 20% 97%;
-    --foreground: 220 25% 20%;
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
     --card: 0 0% 100%;
-    --card-foreground: 220 25% 20%;
+    --card-foreground: 222.2 84% 4.9%;
     --popover: 0 0% 100%;
-    --popover-foreground: 220 25% 20%;
-    --primary: 250 70% 62%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 220 20% 94%;
-    --secondary-foreground: 220 25% 30%;
-    --muted: 220 15% 92%;
-    --muted-foreground: 220 15% 55%;
-    --accent: 250 70% 62%;
-    --accent-foreground: 0 0% 100%;
-    --destructive: 0 75% 58%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 220 15% 88%;
-    --input: 220 15% 92%;
-    --ring: 250 70% 62%;
+    --popover-foreground: 222.2 84% 4.9%;
+    --primary: 217.2 91.2% 59.8%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 217.2 91.2% 59.8%;
     --radius: 0.75rem;
-    --font-heading: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+    --font-heading: 'Inter', ui-sans-serif, system-ui, sans-serif;
     --font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
-    --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
-    --priority-red: 0 75% 58%;
-    --priority-orange: 27 87% 55%;
-    --priority-green: 152 60% 40%;
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 220 25% 20%;
-    --sidebar-primary: 250 70% 62%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 220 20% 94%;
-    --sidebar-accent-foreground: 220 25% 30%;
-    --sidebar-border: 220 15% 88%;
-    --sidebar-ring: 250 70% 62%;
+    --font-display: 'Inter', ui-sans-serif, system-ui, sans-serif;
   }
 
   .dark {
-    --background: 220 20% 97%;
-    --foreground: 220 25% 20%;
-    --card: 0 0% 100%;
-    --card-foreground: 220 25% 20%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 220 25% 20%;
-    --primary: 250 70% 62%;
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 217.2 91.2% 59.8%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 224.3 76.3% 48%;
+  }
+
+  /* ===== TEMA MORADO ===== */
+  .tema-morado {
+    --primary: 270 91% 65%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 220 20% 94%;
-    --secondary-foreground: 220 25% 30%;
-    --muted: 220 15% 92%;
-    --muted-foreground: 220 15% 55%;
-    --accent: 250 70% 62%;
-    --accent-foreground: 0 0% 100%;
-    --destructive: 0 75% 58%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 220 15% 88%;
-    --input: 220 15% 92%;
-    --ring: 250 70% 62%;
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 220 25% 20%;
-    --sidebar-primary: 250 70% 62%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 220 20% 94%;
-    --sidebar-accent-foreground: 220 25% 30%;
-    --sidebar-border: 220 15% 88%;
-    --sidebar-ring: 250 70% 62%;
+    --ring: 270 91% 65%;
+  }
+  .dark.tema-morado {
+    --background: 270 30% 6%;
+    --foreground: 0 0% 98%;
+    --card: 270 30% 8%;
+    --card-foreground: 0 0% 98%;
+    --primary: 270 91% 65%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 270 30% 15%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 270 30% 15%;
+    --muted-foreground: 270 10% 60%;
+    --accent: 270 30% 15%;
+    --accent-foreground: 0 0% 98%;
+    --border: 270 30% 20%;
+    --input: 270 30% 20%;
+    --ring: 270 91% 65%;
+  }
+
+  /* ===== TEMA ROSA ===== */
+  .tema-rosa {
+    --primary: 340 82% 60%;
+    --primary-foreground: 0 0% 100%;
+    --ring: 340 82% 60%;
+  }
+  .dark.tema-rosa {
+    --background: 340 30% 6%;
+    --foreground: 0 0% 98%;
+    --card: 340 30% 8%;
+    --card-foreground: 0 0% 98%;
+    --primary: 340 82% 60%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 340 30% 15%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 340 30% 15%;
+    --muted-foreground: 340 10% 60%;
+    --accent: 340 30% 15%;
+    --accent-foreground: 0 0% 98%;
+    --border: 340 30% 20%;
+    --input: 340 30% 20%;
+    --ring: 340 82% 60%;
+  }
+
+  /* ===== TEMA VERDE ===== */
+  .tema-verde {
+    --primary: 160 84% 39%;
+    --primary-foreground: 0 0% 100%;
+    --ring: 160 84% 39%;
+  }
+  .dark.tema-verde {
+    --background: 160 30% 6%;
+    --foreground: 0 0% 98%;
+    --card: 160 30% 8%;
+    --card-foreground: 0 0% 98%;
+    --primary: 160 84% 39%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 160 30% 15%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 160 30% 15%;
+    --muted-foreground: 160 10% 60%;
+    --accent: 160 30% 15%;
+    --accent-foreground: 0 0% 98%;
+    --border: 160 30% 20%;
+    --input: 160 30% 20%;
+    --ring: 160 84% 39%;
   }
 }
 
@@ -112,23 +165,23 @@
   height: 4px;
 }
 ::-webkit-scrollbar-track {
-  background: hsl(220 20% 97%);
+  background: hsl(0 0% 97%);
 }
 ::-webkit-scrollbar-thumb {
-  background: hsl(250 70% 62% / 0.3);
+  background: hsl(217.2 91.2% 59.8% / 0.3);
   border-radius: 2px;
 }
 
-/* Glassmorphism - light version */
+/* Glassmorphism */
 .glass {
   background: hsl(0 0% 100% / 0.85);
   backdrop-filter: blur(12px);
-  border: 1px solid hsl(220 15% 88%);
+  border: 1px solid hsl(214.3 31.8% 91.4%);
 }
 
-/* Shadow effects (replacing glow) */
+/* Shadow effects */
 .glow-primary {
-  box-shadow: 0 2px 16px hsl(250 70% 62% / 0.12);
+  box-shadow: 0 2px 16px hsl(217.2 91.2% 59.8% / 0.12);
 }
 
 .glow-red {
@@ -145,5 +198,154 @@
 
 /* Light background */
 .bg-mesh {
-  background: linear-gradient(135deg, hsl(250 60% 97%) 0%, hsl(220 20% 97%) 50%, hsl(190 40% 96%) 100%);
+  background: 
+    radial-gradient(ellipse at 20% 50%, hsl(217.2 91.2% 95%) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 50%, hsl(210 100% 90%) 0%, transparent 50%),
+    linear-gradient(135deg, hsl(0 0% 100%) 0%, hsl(210 40% 96%) 100%);
+}
+
+/* ===== SCROLLBAR OCULTA POR DEFECTO (solo visible al desplazarse) ===== */
+
+/* Ocultar scrollbar por defecto en todos los elementos */
+*::-webkit-scrollbar {
+  width: 3px;
+  height: 3px;
+  background: transparent;
+}
+
+/* Fondo transparente */
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* El pulgar - muy sutil, solo visible al hacer scroll */
+*::-webkit-scrollbar-thumb {
+  background: hsl(var(--primary) / 0.15);
+  border-radius: 10px;
+  transition: all 0.3s ease;
+}
+
+/* Cuando el usuario está desplazándose, se vuelve más visible */
+*:hover::-webkit-scrollbar-thumb {
+  background: hsl(var(--primary) / 0.3);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--primary) / 0.5);
+}
+
+/* Para Firefox - oculto por defecto */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+/* Al hacer hover en Firefox, se muestra */
+*:hover {
+  scrollbar-color: hsl(var(--primary) / 0.2) transparent;
+}
+
+/* ===== PARA EL MODO OSCURO - aún más sutil ===== */
+.dark *::-webkit-scrollbar-thumb {
+  background: hsl(var(--primary) / 0.1);
+}
+
+.dark *:hover::-webkit-scrollbar-thumb {
+  background: hsl(var(--primary) / 0.2);
+}
+
+/* ===== DESACTIVAR SCROLLBAR EN ELEMENTOS ESPECÍFICOS ===== */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* ===== SCROLLBAR SUTIL PARA LISTAS (casi invisible) ===== */
+.scroll-sutil::-webkit-scrollbar {
+  width: 2px;
+  height: 2px;
+}
+
+.scroll-sutil::-webkit-scrollbar-thumb {
+  background: hsl(var(--primary) / 0.1);
+  border-radius: 20px;
+}
+
+.scroll-sutil:hover::-webkit-scrollbar-thumb {
+  background: hsl(var(--primary) / 0.25);
+}/* ===== SCROLLBAR OCULTA POR DEFECTO (solo visible al desplazarse) ===== */
+
+/* Ocultar scrollbar por defecto en todos los elementos */
+*::-webkit-scrollbar {
+  width: 3px;
+  height: 3px;
+  background: transparent;
+}
+
+/* Fondo transparente */
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* El pulgar - muy sutil, solo visible al hacer scroll */
+*::-webkit-scrollbar-thumb {
+  background: hsl(var(--primary) / 0.15);
+  border-radius: 10px;
+  transition: all 0.3s ease;
+}
+
+/* Cuando el usuario está desplazándose, se vuelve más visible */
+*:hover::-webkit-scrollbar-thumb {
+  background: hsl(var(--primary) / 0.3);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--primary) / 0.5);
+}
+
+/* Para Firefox - oculto por defecto */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+/* Al hacer hover en Firefox, se muestra */
+*:hover {
+  scrollbar-color: hsl(var(--primary) / 0.2) transparent;
+}
+
+/* ===== PARA EL MODO OSCURO - aún más sutil ===== */
+.dark *::-webkit-scrollbar-thumb {
+  background: hsl(var(--primary) / 0.1);
+}
+
+.dark *:hover::-webkit-scrollbar-thumb {
+  background: hsl(var(--primary) / 0.2);
+}
+
+/* ===== DESACTIVAR SCROLLBAR EN ELEMENTOS ESPECÍFICOS ===== */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* ===== SCROLLBAR SUTIL PARA LISTAS (casi invisible) ===== */
+.scroll-sutil::-webkit-scrollbar {
+  width: 2px;
+  height: 2px;
+}
+
+.scroll-sutil::-webkit-scrollbar-thumb {
+  background: hsl(var(--primary) / 0.1);
+  border-radius: 20px;
+}
+
+.scroll-sutil:hover::-webkit-scrollbar-thumb {
+  background: hsl(var(--primary) / 0.25);
 }
