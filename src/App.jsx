@@ -1,9 +1,8 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
 import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
-import PageNotFound from './lib/PageNotFound';
 import ScrollToTop from './components/ScrollToTop';
 
 // Layout
@@ -21,12 +20,20 @@ import DetalleApunte from '@/pages/DetalleApunte';
 import NuevoApunte from '@/pages/NuevoApunte';
 import Perfil from '@/pages/Perfil';
 
+// ===== AGREGAR ESTOS IMPORTS =====
+import Register from '@/pages/Register';
+import ForgotPassword from '@/pages/ForgotPassword';
+import ResetPassword from '@/pages/ResetPassword';
+import HorarioSemanal from '@/pages/HorarioSemanal';
+
 function App() {
   const [perfilActivo, setPerfilActivo] = useState(null);
   const [cargando, setCargando] = useState(true);
 
   useEffect(() => {
+    console.log('🔄 App: verificando perfil...');
     const perfil = getPerfilActivo();
+    console.log('📱 Perfil activo encontrado:', perfil);
     setPerfilActivo(perfil);
     setCargando(false);
   }, []);
@@ -55,6 +62,11 @@ function App() {
           {/* Ruta de Login */}
           <Route path="/login" element={<LoginPerfiles />} />
           
+          {/* Rutas de autenticación */}
+          <Route path="/register" element={<Register />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          
           {/* Ruta raíz */}
           <Route 
             path="/" 
@@ -74,6 +86,7 @@ function App() {
               <Route path="/apunte/:id" element={<DetalleApunte />} />
               <Route path="/nuevo-apunte" element={<NuevoApunte />} />
               <Route path="/perfil" element={<Perfil />} />
+              <Route path="/horario" element={<HorarioSemanal />} />
             </Route>
           ) : (
             <Route path="*" element={<Navigate to="/login" replace />} />

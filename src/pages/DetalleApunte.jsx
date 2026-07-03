@@ -6,7 +6,6 @@ import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import FormularioApunte from '@/components/apuntes/FormularioApunte';
-import ReactMarkdown from 'react-markdown';
 
 const COLOR_MAP = {
   indigo:  { bg: 'bg-indigo-50 border-indigo-200',  text: 'text-indigo-500',  dot: 'bg-indigo-400' },
@@ -33,22 +32,26 @@ export default function DetalleApunte() {
 
   const cargarDatos = async () => {
     setCargando(true);
-    const [apuntes, tareas] = await Promise.all([
-      base44.entities.Apunte.filter({ id }),
-      base44.entities.Tarea.list('-fecha_entrega', 100),
-    ]);
+    try {
+      const [apuntes, tareas] = await Promise.all([
+        base44.entities.Apunte.filter({ id }),
+        base44.entities.Tarea.list('-fecha_entrega', 100),
+      ]);
 
-    const apunteObj = Array.isArray(apuntes) ? apuntes[0] : apuntes;
-    setApunte(apunteObj);
+      const apunteObj = Array.isArray(apuntes) ? apuntes[0] : apuntes;
+      setApunte(apunteObj);
 
-    if (apunteObj?.materia) {
-      const relacionadas = tareas.filter(t =>
-        !t.completada &&
-        t.materia?.toLowerCase().trim() === apunteObj.materia?.toLowerCase().trim()
-      );
-      setTareasRelacionadas(relacionadas);
+      if (apunteObj?.materia) {
+        const tareasArray = Array.isArray(tareas) ? tareas : [];
+        const relacionadas = tareasArray.filter(t =>
+          t && !t.completada &&
+          t.materia?.toLowerCase().trim() === apunteObj.materia?.toLowerCase().trim()
+        );
+        setTareasRelacionadas(relacionadas);
+      }
+    } catch (error) {
+      console.error('❌ Error cargando datos:', error);
     }
-
     setCargando(false);
   };
 
@@ -87,13 +90,12 @@ export default function DetalleApunte() {
   }
 
   const color = COLOR_MAP[apunte.color || 'indigo'];
-  const tieneImagenes = apunte.imagenes && apunte.imagenes.length > 0;
-  const tieneVideos = apunte.videos && apunte.videos.length > 0;
+  const tieneImagenes = apunte.imagenes && Array.isArray(apunte.imagenes) && apunte.imagenes.length > 0;
+  const tieneVideos = apunte.videos && Array.isArray(apunte.videos) && apunte.videos.length > 0;
 
   return (
     <div className="min-h-screen bg-background text-foreground transition-colors duration-500">
       <div className="px-4 py-6 space-y-5 max-w-lg mx-auto pb-28">
-        {/* Nav */}
         <div className="flex items-center justify-between">
           <button
             onClick={() => navigate(-1)}
@@ -129,7 +131,6 @@ export default function DetalleApunte() {
           </div>
         ) : (
           <>
-            {/* Header del apunte */}
             <div className={cn('rounded-2xl border p-5 space-y-3', color.bg)}>
               <div className="flex items-center gap-2">
                 <div className={cn('w-3 h-3 rounded-full', color.dot)} />
@@ -143,7 +144,7 @@ export default function DetalleApunte() {
                   Actualizado: {format(parseISO(apunte.updated_date), "d 'de' MMMM, yyyy", { locale: es })}
                 </p>
               )}
-              {apunte.etiquetas?.length > 0 && (
+              {apunte.etiquetas && apunte.etiquetas.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                   <Tag className="w-3 h-3 text-muted-foreground mt-0.5" />
                   {apunte.etiquetas.map((tag, i) => (
@@ -155,7 +156,6 @@ export default function DetalleApunte() {
               )}
             </div>
 
-            {/* Contenido */}
             <div className="rounded-xl border border-border bg-card p-4">
               <div
                 className="prose prose-sm prose-invert max-w-none text-foreground/85 [&_h1]:text-foreground [&_h2]:text-foreground [&_h3]:text-foreground [&_strong]:text-foreground [&_code]:bg-white/10 [&_code]:px-1 [&_code]:rounded [&_blockquote]:border-l-primary/40"
@@ -163,7 +163,6 @@ export default function DetalleApunte() {
               />
             </div>
 
-            {/* ===== IMÁGENES ===== */}
             {tieneImagenes && (
               <div className="rounded-2xl border-2 border-border bg-card p-5">
                 <div className="flex items-center gap-2 mb-3">
@@ -185,7 +184,6 @@ export default function DetalleApunte() {
               </div>
             )}
 
-            {/* ===== VIDEOS ===== */}
             {tieneVideos && (
               <div className="rounded-2xl border-2 border-border bg-card p-5">
                 <div className="flex items-center gap-2 mb-3">
@@ -207,7 +205,6 @@ export default function DetalleApunte() {
               </div>
             )}
 
-            {/* Tareas relacionadas */}
             {tareasRelacionadas.length > 0 && (
               <div className="space-y-3">
                 <div className="flex items-center gap-2">

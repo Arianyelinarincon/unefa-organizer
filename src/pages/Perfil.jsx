@@ -45,21 +45,19 @@ export default function Perfil() {
   useEffect(() => {
     const perfilActivo = getPerfilActivo();
     if (!perfilActivo) {
-      // Si no hay perfil, redirigir al login
-      navigate('/login');
+      navigate('/login', { replace: true });
       return;
     }
     
-    // Obtener datos completos del perfil
     const datos = getDatosPerfilActivo();
     if (datos) {
       setPerfil(datos);
       setNombre(datos.nombre);
       setMaterias(datos.materias || []);
     } else {
-      navigate('/login');
+      navigate('/login', { replace: true });
     }
-  }, []);
+  }, [navigate]);
 
   const handleGuardar = () => {
     if (!nombre.trim()) {
@@ -96,12 +94,11 @@ export default function Perfil() {
     setMaterias(materias.filter(x => x !== m));
   };
 
-  // ===== CERRAR SESIÓN - REDIRIGE AL LOGIN =====
+  // ===== CERRAR SESIÓN =====
   const handleCerrarSesion = () => {
     if (confirm('¿Estás seguro de que quieres cerrar sesión?')) {
       cerrarSesion();
-      // Redirigir al login
-      window.location.href = '/login';
+      navigate('/login', { replace: true });
     }
   };
 
@@ -114,7 +111,7 @@ export default function Perfil() {
     if (!confirmar) return;
     
     eliminarPerfil(perfil.id);
-    window.location.href = '/login';
+    navigate('/login', { replace: true });
   };
 
   // ===== EXPORTAR PERFIL =====
@@ -141,6 +138,99 @@ export default function Perfil() {
       setMensaje('❌ Error al exportar');
     }
     setTimeout(() => setMensaje(''), 3000);
+  };
+
+  // ===== ✅ NUEVO: IMPORTAR PERFIL =====
+  const handleImportarPerfil = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const datos = JSON.parse(event.target.result);
+          
+          if (!datos.nombre) {
+            setMensaje('❌ El archivo no contiene un nombre válido');
+            return;
+          }
+          
+          const perfilesGuardados = JSON.parse(localStorage.getItem('unefa_perfiles') || '[]');
+          const existe = perfilesGuardados.find(p => p.nombre.toLowerCase() === datos.nombre.toLowerCase());
+          
+          if (existe) {
+            const confirmar = window.confirm(
+              `⚠️ Ya existe un perfil con el nombre "${datos.nombre}".\n\n` +
+              `¿Quieres reemplazarlo?\n` +
+              `• "Aceptar" → Reemplazar el perfil existente\n` +
+              `• "Cancelar" → No hacer nada`
+            );
+            if (!confirmar) return;
+            
+            const index = perfilesGuardados.findIndex(p => p.id === existe.id);
+            const perfilImportado = {
+              ...existe,
+              nombre: datos.nombre,
+              email: datos.email || existe.email,
+              materias: datos.materias || [],
+              tema: datos.tema || 'azul',
+              darkMode: datos.darkMode || false,
+              ultimoAcceso: new Date().toISOString()
+            };
+            perfilesGuardados[index] = perfilImportado;
+            localStorage.setItem('unefa_perfiles', JSON.stringify(perfilesGuardados));
+            setMensaje(`✅ Perfil "${datos.nombre}" reemplazado correctamente`);
+            
+            const activo = JSON.parse(localStorage.getItem('unefa_perfil_activo') || 'null');
+            if (activo && activo.id === existe.id) {
+              localStorage.setItem('unefa_perfil_activo', JSON.stringify(perfilImportado));
+              const datosActualizados = getDatosPerfilActivo();
+              if (datosActualizados) {
+                setPerfil(datosActualizados);
+                setNombre(datosActualizados.nombre);
+                setMaterias(datosActualizados.materias || []);
+              }
+            }
+          } else {
+            const nuevoPerfil = {
+              id: Date.now().toString(36) + Math.random().toString(36).substring(2, 6),
+              nombre: datos.nombre,
+              email: datos.email || `${datos.nombre.toLowerCase()}@importado.com`,
+              password: 'temp123',
+              materias: datos.materias || [],
+              tareas: datos.tareas || [],
+              apuntes: datos.apuntes || [],
+              tema: datos.tema || 'azul',
+              darkMode: datos.darkMode || false,
+              fechaCreacion: datos.fechaCreacion || new Date().toISOString(),
+              ultimoAcceso: new Date().toISOString()
+            };
+            
+            perfilesGuardados.push(nuevoPerfil);
+            localStorage.setItem('unefa_perfiles', JSON.stringify(perfilesGuardados));
+            setMensaje(`✅ Perfil "${datos.nombre}" importado correctamente`);
+            
+            const cambiar = window.confirm(
+              `✅ Perfil "${datos.nombre}" importado correctamente.\n\n` +
+              `¿Quieres cambiar a este perfil ahora?`
+            );
+            if (cambiar) {
+              localStorage.setItem('unefa_perfil_activo', JSON.stringify(nuevoPerfil));
+              window.location.reload();
+            }
+          }
+        } catch (error) {
+          setMensaje('❌ Error al importar: el archivo no es válido');
+          console.error('Error importando perfil:', error);
+        }
+      };
+      reader.readAsText(file);
+    };
+    input.click();
   };
 
   // Si no hay perfil, mostrar loading
@@ -306,35 +396,44 @@ export default function Perfil() {
           )}
         </div>
 
-        {/* ===== BOTONES DE ACCIÓN ===== */}
-        <div className="space-y-3">
-          {/* Cerrar Sesión */}
-          <button
-            onClick={handleCerrarSesion}
-            className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl border-2 border-red-200/50 bg-red-50/50 text-red-600 font-semibold text-sm hover:bg-red-100/50 hover:border-red-300/50 transition active:scale-95 dark:bg-red-950/20 dark:border-red-800/30 dark:text-red-400 dark:hover:bg-red-950/30"
-          >
-            <LogOut className="w-4 h-4" />
-            Cerrar Sesión
-          </button>
+       {/* ===== BOTONES DE ACCIÓN ===== */}
+<div className="space-y-3">
+  {/* Cerrar Sesión */}
+  <button
+    onClick={handleCerrarSesion}
+    className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl border-2 border-red-200/50 bg-red-50/50 text-red-600 font-semibold text-sm hover:bg-red-100/50 hover:border-red-300/50 transition active:scale-95 dark:bg-red-950/20 dark:border-red-800/30 dark:text-red-400 dark:hover:bg-red-950/30"
+  >
+    <LogOut className="w-4 h-4" />
+    Cerrar Sesión
+  </button>
 
-          {/* Exportar Perfil */}
-          <button
-            onClick={handleExportar}
-            className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl border-2 border-primary/30 bg-primary/10 text-primary font-semibold text-sm hover:bg-primary/20 transition active:scale-95"
-          >
-            <Upload className="w-4 h-4" />
-            Exportar Perfil (Respaldo)
-          </button>
+  {/* ✅ IMPORTAR - ICONO DOWNLOAD */}
+  <button
+    onClick={handleImportarPerfil}
+    className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl border-2 border-green-500/30 bg-green-500/10 text-green-600 font-semibold text-sm hover:bg-green-500/20 transition active:scale-95 dark:text-green-400 dark:hover:bg-green-500/20"
+  >
+    <Download className="w-4 h-4" />
+    Importar Perfil (Respaldo)
+  </button>
 
-          {/* Eliminar Perfil */}
-          <button
-            onClick={handleEliminarPerfil}
-            className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl border-2 border-red-500/30 bg-red-500/10 text-red-500 font-semibold text-sm hover:bg-red-500/20 transition active:scale-95"
-          >
-            <Trash2 className="w-4 h-4" />
-            Eliminar Perfil
-          </button>
-        </div>
+  {/* ✅ EXPORTAR - ICONO UPLOAD */}
+  <button
+    onClick={handleExportar}
+    className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl border-2 border-primary/30 bg-primary/10 text-primary font-semibold text-sm hover:bg-primary/20 transition active:scale-95"
+  >
+    <Upload className="w-4 h-4" />
+    Exportar Perfil (Respaldo)
+  </button>
+
+  {/* Eliminar Perfil */}
+  <button
+    onClick={handleEliminarPerfil}
+    className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl border-2 border-red-500/30 bg-red-500/10 text-red-500 font-semibold text-sm hover:bg-red-500/20 transition active:scale-95"
+  >
+    <Trash2 className="w-4 h-4" />
+    Eliminar Perfil
+  </button>
+</div>
 
         <p className="text-xs text-muted-foreground text-center">
           Puedes usar esta app para tareas académicas, actividades extracurriculares, entrenamiento, o cualquier cosa que necesites organizar.

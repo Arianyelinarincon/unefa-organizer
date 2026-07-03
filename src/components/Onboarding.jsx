@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { GraduationCap, Plus, X, ChevronRight, BookOpen, User } from 'lucide-react';
-import { savePerfil } from '@/lib/userProfile';
+// ✅ CAMBIADO: ya no usa userProfile
+import { crearPerfil, iniciarSesion } from '@/lib/perfiles';
 import { cn } from '@/lib/utils';
 
 const MATERIAS_SUGERIDAS = [
@@ -25,11 +26,27 @@ export default function Onboarding({ onComplete }) {
 
   const removeMateria = (m) => setMaterias(prev => prev.filter(x => x !== m));
 
+  // ✅ HANDLEFINISH CORREGIDO
   const handleFinish = () => {
-    const perfil = { nombre: nombre.trim(), materias };
-    savePerfil(perfil);
-    // Forzar recarga para que la app detecte el cambio
-    onComplete();
+    // Crear perfil con datos temporales (el email se actualizará después)
+    const resultado = crearPerfil(
+      nombre.trim(), 
+      `${nombre.trim().toLowerCase()}@temp.com`, 
+      'temp123', 
+      materias
+    );
+    
+    if (resultado.success) {
+      // Iniciar sesión automáticamente
+      const loginResultado = iniciarSesion(nombre.trim(), 'temp123');
+      if (loginResultado.success) {
+        onComplete();
+      } else {
+        alert('Error al iniciar sesión. Por favor, intenta de nuevo.');
+      }
+    } else {
+      alert('Error al crear el perfil: ' + resultado.error);
+    }
   };
 
   return (

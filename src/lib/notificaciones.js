@@ -1,13 +1,12 @@
 // src/lib/notificaciones.js
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Capacitor } from '@capacitor/core';
+import { calcularPrioridad } from './sistemaExperto';
 
-// Verificar si estamos en un dispositivo móvil
 const isNative = Capacitor.isNativePlatform();
 
 export async function solicitarPermisos() {
   if (!isNative) return true;
-  
   try {
     const permiso = await LocalNotifications.requestPermissions();
     return permiso.display === 'granted';
@@ -46,7 +45,6 @@ export async function enviarNotificacion({ titulo, cuerpo, id, fecha = null }) {
   }
 }
 
-// Enviar notificación para tarea crítica
 export async function notificarTareaCritica(tarea) {
   const titulo = `🔴 ¡Tarea Crítica!`;
   const cuerpo = `${tarea.titulo} - ${tarea.materia}`;
@@ -57,7 +55,6 @@ export async function notificarTareaCritica(tarea) {
   });
 }
 
-// Enviar recordatorio de tarea
 export async function recordatorioTarea(tarea) {
   const titulo = `⏰ Recordatorio: ${tarea.titulo}`;
   const cuerpo = `Tienes una tarea pendiente en ${tarea.materia}`;
@@ -68,19 +65,38 @@ export async function recordatorioTarea(tarea) {
   });
 }
 
-// Programar recordatorios para todas las tareas críticas
 export async function programarRecordatoriosCriticos(tareas) {
-  const criticas = tareas.filter(t => !t.completada && calcularPrioridad(t).prioridad === 'rojo');
+  console.log('🔍 programarRecordatoriosCriticos recibió:', tareas);
   
-  for (const tarea of criticas) {
-    const fechaRecordatorio = new Date();
-    fechaRecordatorio.setHours(fechaRecordatorio.getHours() + 1); // Recordatorio en 1 hora
-    
-    await enviarNotificacion({
-      titulo: `🔴 ¡Tarea Crítica!`,
-      cuerpo: `${tarea.titulo} - ${tarea.materia}`,
-      id: `critica-${tarea.id}`,
-      fecha: fechaRecordatorio,
+  if (!tareas || !Array.isArray(tareas) || tareas.length === 0) {
+    console.log('📱 No hay tareas válidas para programar recordatorios');
+    return;
+  }
+
+  try {
+    const criticas = tareas.filter(t => {
+      try {
+        return t && !t.completada && calcularPrioridad(t).prioridad === 'rojo';
+      } catch (e) {
+        console.error('❌ Error en tarea individual:', e);
+        return false;
+      }
     });
+    
+    console.log('📱 Tareas críticas encontradas:', criticas.length);
+    
+    for (const tarea of criticas) {
+      const fechaRecordatorio = new Date();
+      fechaRecordatorio.setHours(fechaRecordatorio.getHours() + 1);
+      
+      await enviarNotificacion({
+        titulo: `🔴 ¡Tarea Crítica!`,
+        cuerpo: `${tarea.titulo} - ${tarea.materia}`,
+        id: `critica-${tarea.id}`,
+        fecha: fechaRecordatorio,
+      });
+    }
+  } catch (error) {
+    console.error('❌ Error en programarRecordatoriosCriticos:', error);
   }
 }

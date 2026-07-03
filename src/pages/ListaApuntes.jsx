@@ -17,19 +17,26 @@ export default function ListaApuntes() {
 
   const cargarApuntes = async () => {
     setCargando(true);
-    const data = await base44.entities.Apunte.list('-updated_date', 200);
-    setApuntes(data);
+    try {
+      const data = await base44.entities.Apunte.list('-updated_date', 200);
+      setApuntes(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error('❌ Error cargando apuntes:', error);
+      setApuntes([]);
+    }
     setCargando(false);
   };
 
-  const materias = ['todas', ...new Set(apuntes.map(a => a.materia).filter(Boolean))];
+  const apuntesArray = Array.isArray(apuntes) ? apuntes : [];
+  const materias = ['todas', ...new Set(apuntesArray.map(a => a && a.materia).filter(Boolean))];
 
-  const apuntesFiltrados = apuntes.filter(a => {
+  const apuntesFiltrados = apuntesArray.filter(a => {
+    if (!a) return false;
     const matchMateria = materiaFiltro === 'todas' || a.materia === materiaFiltro;
     const matchBusqueda = !busqueda.trim() ||
       a.titulo?.toLowerCase().includes(busqueda.toLowerCase()) ||
       a.materia?.toLowerCase().includes(busqueda.toLowerCase()) ||
-      a.etiquetas?.some(t => t.toLowerCase().includes(busqueda.toLowerCase()));
+      (a.etiquetas && a.etiquetas.some(t => t.toLowerCase().includes(busqueda.toLowerCase())));
     return matchMateria && matchBusqueda;
   });
 
@@ -44,7 +51,6 @@ export default function ListaApuntes() {
     <div className="min-h-screen bg-background text-foreground transition-colors duration-500">
       <div className="px-4 py-6 space-y-5 max-w-lg mx-auto pb-28">
         
-        {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <BookOpen className="w-5 h-5 text-primary" />
@@ -59,7 +65,6 @@ export default function ListaApuntes() {
           </Link>
         </div>
 
-        {/* Búsqueda */}
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input
@@ -71,7 +76,6 @@ export default function ListaApuntes() {
           />
         </div>
 
-        {/* Filtros */}
         {materias.length > 2 && (
           <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
             {materias.map(m => (
@@ -91,7 +95,6 @@ export default function ListaApuntes() {
           </div>
         )}
 
-        {/* Contenido con scroll personalizada */}
         <div className="space-y-3 max-h-[70vh] overflow-y-auto pr-1 apuntes-scroll">
           {cargando ? (
             <div className="space-y-3">

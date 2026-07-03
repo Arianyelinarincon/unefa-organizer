@@ -26,6 +26,30 @@ export function validarCorreo(email) {
   return regex.test(email);
 }
 
+// ===== OBTENER PERFIL ACTIVO =====
+export function getPerfilActivo() {
+  try {
+    const raw = localStorage.getItem(PERFIL_ACTIVO_KEY);
+    if (!raw) {
+      console.log('⚠️ No hay perfil activo en localStorage');
+      return null;
+    }
+    const perfil = JSON.parse(raw);
+    console.log('✅ Perfil activo obtenido:', perfil);
+    
+    // ✅ VERIFICAR QUE EL PERFIL TENGA LA ESTRUCTURA CORRECTA
+    if (!perfil.id || !perfil.nombre) {
+      console.error('❌ Perfil inválido, falta id o nombre:', perfil);
+      return null;
+    }
+    
+    return perfil;
+  } catch (error) {
+    console.error('❌ Error obteniendo perfil activo:', error);
+    return null;
+  }
+}
+
 // ===== OBTENER DATOS COMPLETOS DEL PERFIL ACTIVO =====
 export function getDatosPerfilActivo() {
   const perfilActivo = getPerfilActivo();
@@ -82,31 +106,38 @@ export function crearPerfil(nombre, email, password, materias = []) {
 
 // ===== INICIAR SESIÓN =====
 export function iniciarSesion(usuario, password) {
+  console.log('🔍 iniciarSesion: Buscando perfil...');
+  
   const perfiles = getPerfiles();
+  console.log('📋 Perfiles guardados:', perfiles);
+  
+  if (!perfiles || perfiles.length === 0) {
+    console.log('❌ No hay perfiles guardados');
+    return { success: false, error: 'No hay perfiles disponibles' };
+  }
+  
   const perfil = perfiles.find(p => 
     (p.nombre.toLowerCase() === usuario.toLowerCase() || 
      p.email.toLowerCase() === usuario.toLowerCase()) && 
     p.password === password
   );
   
+  console.log('👤 Perfil encontrado:', perfil);
+  
   if (perfil) {
+    console.log('✅ Perfil encontrado, guardando...');
     perfil.ultimoAcceso = new Date().toISOString();
     savePerfiles(perfiles);
     localStorage.setItem(PERFIL_ACTIVO_KEY, JSON.stringify(perfil));
+    
+    const guardado = localStorage.getItem(PERFIL_ACTIVO_KEY);
+    console.log('✅ Perfil guardado en localStorage:', guardado);
+    
     return { success: true, perfil };
   }
   
+  console.log('❌ Perfil no encontrado');
   return { success: false, error: 'Usuario o contraseña incorrectos' };
-}
-
-// ===== OBTENER PERFIL ACTIVO =====
-export function getPerfilActivo() {
-  try {
-    const raw = localStorage.getItem(PERFIL_ACTIVO_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
 }
 
 // ===== CERRAR SESIÓN =====

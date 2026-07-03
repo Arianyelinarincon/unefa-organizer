@@ -25,7 +25,6 @@ import {
   getPerfiles, 
   iniciarSesion, 
   crearPerfil, 
-  importarPerfil,
   getPerfilActivo,
   validarCorreo,
   generarCodigoRecuperacion,
@@ -44,7 +43,6 @@ export default function LoginPerfiles() {
   const [inputMateria, setInputMateria] = useState('');
   const [mensaje, setMensaje] = useState('');
   const [tipoMensaje, setTipoMensaje] = useState('');
-  const [archivoImportar, setArchivoImportar] = useState(null);
   const [mostrarPassword, setMostrarPassword] = useState(false);
   const [usuarioRecuperar, setUsuarioRecuperar] = useState('');
   const [codigo, setCodigo] = useState('');
@@ -57,7 +55,7 @@ export default function LoginPerfiles() {
     if (perfilActivo) {
       navigate('/dashboard', { replace: true });
     }
-  }, []);
+  }, [navigate]);
 
   // Validar correo en tiempo real
   useEffect(() => {
@@ -83,16 +81,24 @@ export default function LoginPerfiles() {
   const handleLogin = (e) => {
     e.preventDefault();
     
+    console.log('🔍 1. Iniciando login...');
+    console.log('📝 Usuario:', usuarioRecuperar);
+    console.log('🔑 Password:', password);
+    
     if (!usuarioRecuperar || !password) {
       mostrarMensaje('❌ Ingresa tu usuario y contraseña', 'error');
       return;
     }
     
+    console.log('🔍 2. Llamando a iniciarSesion...');
     const resultado = iniciarSesion(usuarioRecuperar, password);
+    console.log('🔍 3. Resultado:', resultado);
     
     if (resultado.success) {
+      console.log('🔍 4. Login exitoso, navegando a dashboard...');
       navigate('/dashboard', { replace: true });
     } else {
+      console.log('❌ Login falló:', resultado.error);
       mostrarMensaje('❌ ' + resultado.error, 'error');
     }
   };
@@ -153,37 +159,6 @@ export default function LoginPerfiles() {
 
   const removeMateria = (m) => {
     setMaterias(materias.filter(x => x !== m));
-  };
-
-  const handleImportar = (e) => {
-    e.preventDefault();
-    if (!archivoImportar) {
-      mostrarMensaje('❌ Selecciona un archivo primero', 'error');
-      return;
-    }
-    if (password.length < 4) {
-      mostrarMensaje('❌ La contraseña debe tener al menos 4 caracteres', 'error');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const resultado = importarPerfil(event.target.result, password);
-      if (resultado.success) {
-        mostrarMensaje(`✅ Perfil "${resultado.perfil.nombre}" importado correctamente.`, 'success');
-        const loginResultado = iniciarSesion(resultado.perfil.nombre, password);
-        if (loginResultado.success) {
-          navigate('/dashboard', { replace: true });
-        } else {
-          setModo('login');
-          setPassword('');
-          setArchivoImportar(null);
-          mostrarMensaje('✅ Perfil importado. Inicia sesión con tus credenciales.', 'success');
-        }
-      } else {
-        mostrarMensaje('❌ ' + resultado.error, 'error');
-      }
-    };
-    reader.readAsText(archivoImportar);
   };
 
   const handleSolicitarCodigo = async (e) => {
@@ -269,12 +244,54 @@ export default function LoginPerfiles() {
           <p className="text-sm text-muted-foreground">
             {modo === 'login' ? 'Inicia sesión en tu perfil' :
              modo === 'registro' ? 'Crea una nueva cuenta' :
-             modo === 'importar' ? 'Importa un perfil desde otro dispositivo' :
              modo === 'recuperar' ? 'Recupera tu contraseña' :
              modo === 'verificar' ? 'Verifica el código de recuperación' :
              'Nueva contraseña'}
           </p>
         </div>
+
+        {/* ===== BOTONES DE DEBUG ===== */}
+        <button
+          onClick={() => {
+            console.log('🔍 VERIFICANDO LOCALSTORAGE...');
+            const perfiles = localStorage.getItem('unefa_perfiles');
+            const activo = localStorage.getItem('unefa_perfil_activo');
+            console.log('📋 Perfiles guardados:', perfiles);
+            console.log('📋 Perfil activo:', activo);
+            alert(
+              '📱 ESTADO DE LA APP\n\n' +
+              'Perfiles: ' + (perfiles ? '✅ Existe' : '❌ No existe') + '\n' +
+              'Perfil Activo: ' + (activo ? '✅ Existe' : '❌ No existe') + '\n\n' +
+              'Usuario: ' + (activo ? JSON.parse(activo).nombre : 'N/A')
+            );
+          }}
+          className="w-full py-2 mb-2 bg-purple-600 text-white rounded-xl text-sm font-bold"
+        >
+          🐛 DEBUG - Ver estado
+        </button>
+
+        <button
+          onClick={() => {
+            const perfilPrueba = {
+              id: 'test123',
+              nombre: 'Prueba',
+              email: 'test@test.com',
+              password: '1234',
+              materias: ['Matemáticas'],
+              tema: 'azul',
+              darkMode: false,
+              fechaCreacion: new Date().toISOString(),
+              ultimoAcceso: new Date().toISOString()
+            };
+            localStorage.setItem('unefa_perfiles', JSON.stringify([perfilPrueba]));
+            localStorage.setItem('unefa_perfil_activo', JSON.stringify(perfilPrueba));
+            alert('✅ Perfil creado. Redirigiendo al dashboard...');
+            window.location.href = '/dashboard';
+          }}
+          className="w-full py-2 mb-2 bg-green-600 text-white rounded-xl text-sm font-bold"
+        >
+          🚀 IR DIRECTAMENTE AL DASHBOARD
+        </button>
 
         {mensaje && (
           <div className={cn(
@@ -341,13 +358,6 @@ export default function LoginPerfiles() {
                 className="flex-1 min-w-[100px] flex items-center justify-center gap-1.5 py-2.5 rounded-xl border-2 border-border text-sm font-medium text-muted-foreground hover:bg-muted/50 transition"
               >
                 <Plus className="w-4 h-4" /> Registrarse
-              </button>
-              <button
-                type="button"
-                onClick={() => setModo('importar')}
-                className="flex-1 min-w-[100px] flex items-center justify-center gap-1.5 py-2.5 rounded-xl border-2 border-border text-sm font-medium text-muted-foreground hover:bg-muted/50 transition"
-              >
-                <Download className="w-4 h-4" /> Importar
               </button>
               <button
                 type="button"
@@ -485,53 +495,6 @@ export default function LoginPerfiles() {
               className="w-full text-sm text-muted-foreground hover:text-foreground transition"
             >
               ← Ya tengo una cuenta, iniciar sesión
-            </button>
-          </form>
-        )}
-
-        {/* ===== IMPORTAR ===== */}
-        {modo === 'importar' && (
-          <form onSubmit={handleImportar} className="space-y-4">
-            <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                <Upload className="w-3 h-3 inline mr-1" /> Archivo de respaldo
-              </label>
-              <input
-                type="file"
-                accept=".json"
-                onChange={e => setArchivoImportar(e.target.files[0])}
-                className="w-full px-4 py-2.5 rounded-xl border-2 border-border bg-background text-foreground text-sm file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-primary/10 file:text-primary file:cursor-pointer hover:file:bg-primary/20"
-                required
-              />
-            </div>
-            <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                <Lock className="w-3 h-3 inline mr-1" /> Nueva contraseña
-              </label>
-              <input
-                type="password"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                placeholder="Mínimo 4 caracteres"
-                className="w-full px-4 py-2.5 rounded-xl border-2 border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/40 transition"
-                required
-                minLength={4}
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-primary text-primary-foreground font-bold hover:bg-primary/80 transition"
-            >
-              <Download className="w-4 h-4" /> Importar Perfil
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setModo('login')}
-              className="w-full text-sm text-muted-foreground hover:text-foreground transition"
-            >
-              ← Volver al inicio de sesión
             </button>
           </form>
         )}

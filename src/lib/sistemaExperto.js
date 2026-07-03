@@ -52,17 +52,14 @@ function scoreHistorial(categoria) {
     const historial = getHistorial();
     const data = historial[categoria];
     if (!data || data.total < 3) {
-      // Sin datos suficientes → prioridad neutral
       return 50;
     }
-    // Si siempre cumples (90%+) → baja prioridad
-    // Si siempre fallas (30%-) → alta prioridad
     const porcentaje = data.promedio;
-    if (porcentaje >= 80) return 20;   // Buen historial → baja prioridad
+    if (porcentaje >= 80) return 20;
     if (porcentaje >= 60) return 40;
     if (porcentaje >= 40) return 60;
     if (porcentaje >= 20) return 80;
-    return 100; // Mal historial → alta prioridad
+    return 100;
   } catch {
     return 50;
   }
@@ -109,22 +106,33 @@ function scoreDificultad(dificultad) {
 
 export function calcularPrioridad(tarea) {
   try {
+    // ✅ VALIDACIÓN DE TAREA
+    if (!tarea || typeof tarea !== 'object') {
+      console.warn('Tarea inválida en calcularPrioridad:', tarea);
+      return {
+        prioridad: 'verde',
+        puntuacion: 10,
+        diasRestantes: 30,
+        detalle: {
+          scoreUrgencia: 10,
+          scoreDificultad: 10,
+          scoreHistorial: 50,
+        }
+      };
+    }
+
     const diasRestantes = calcularDiasRestantes(tarea.fecha_entrega);
 
-    // Scores individuales
     const sUrgencia = scoreUrgencia(diasRestantes);
     const sDificultad = scoreDificultad(tarea.dificultad || 5);
     const sHistorial = scoreHistorial(tarea.materia);
 
-    // ===== NUEVA PONDERACIÓN CON APRENDIZAJE =====
-    // Urgencia (50%) + Dificultad (25%) + Historial (25%)
     const puntuacion = Math.round(
       sUrgencia * 0.50 +
       sDificultad * 0.25 +
       sHistorial * 0.25
     );
 
-    // Clasificación por umbral
     let prioridad;
     if (puntuacion >= 65) {
       prioridad = 'rojo';
@@ -160,7 +168,7 @@ export function calcularPrioridad(tarea) {
 }
 
 export function getRecomendacion(resultado, categoria) {
-  const { prioridad, diasRestantes, detalle } = resultado;
+  const { prioridad, diasRestantes } = resultado;
   const historial = getHistorial();
   const data = historial[categoria];
 
@@ -218,15 +226,36 @@ export function getPrioridadConfig(prioridad) {
   return configs[prioridad] || configs.verde;
 }
 
+// ✅ FUNCIÓN CORREGIDA CON VALIDACIÓN DE ARRAY
 export function ordenarPorPrioridad(tareas) {
   try {
+    // ✅ VALIDACIÓN ESTRICTA
+    if (!tareas) {
+      console.warn('ordenarPorPrioridad: tareas es null o undefined');
+      return [];
+    }
+    
+    if (!Array.isArray(tareas)) {
+      console.warn('ordenarPorPrioridad: tareas NO es un array:', typeof tareas, tareas);
+      return [];
+    }
+    
+    if (tareas.length === 0) {
+      return [];
+    }
+
     return [...tareas].sort((a, b) => {
-      const pA = calcularPrioridad(a);
-      const pB = calcularPrioridad(b);
-      return pB.puntuacion - pA.puntuacion;
+      try {
+        const pA = calcularPrioridad(a);
+        const pB = calcularPrioridad(b);
+        return pB.puntuacion - pA.puntuacion;
+      } catch (error) {
+        console.error('Error ordenando tarea:', error);
+        return 0;
+      }
     });
   } catch (error) {
     console.error('Error ordenando tareas:', error);
-    return tareas;
+    return Array.isArray(tareas) ? tareas : [];
   }
 }

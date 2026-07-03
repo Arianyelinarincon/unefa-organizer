@@ -6,7 +6,7 @@ import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import {
   ArrowLeft, Edit2, Trash2, CheckCircle2, Circle,
-  Clock, BookOpen, Calendar, AlertTriangle, Brain, Image, Video
+  Clock, BookOpen, Calendar, Image, Video
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import TarjetaApunte from '@/components/apuntes/TarjetaApunte';
@@ -28,21 +28,25 @@ export default function DetalleTarea() {
 
   const cargarDatos = async () => {
     setCargando(true);
-    const [tareaData, todosApuntes] = await Promise.all([
-      base44.entities.Tarea.filter({ id }),
-      base44.entities.Apunte.list('-updated_date', 100),
-    ]);
+    try {
+      const [tareaData, todosApuntes] = await Promise.all([
+        base44.entities.Tarea.filter({ id }),
+        base44.entities.Apunte.list('-updated_date', 100),
+      ]);
 
-    const tareaObj = Array.isArray(tareaData) ? tareaData[0] : tareaData;
-    setTarea(tareaObj);
+      const tareaObj = Array.isArray(tareaData) ? tareaData[0] : tareaData;
+      setTarea(tareaObj);
 
-    if (tareaObj?.materia) {
-      const relacionados = todosApuntes.filter(a =>
-        a.materia?.toLowerCase().trim() === tareaObj.materia?.toLowerCase().trim()
-      );
-      setApuntes(relacionados);
+      if (tareaObj?.materia) {
+        const apuntesArray = Array.isArray(todosApuntes) ? todosApuntes : [];
+        const relacionados = apuntesArray.filter(a =>
+          a && a.materia?.toLowerCase().trim() === tareaObj.materia?.toLowerCase().trim()
+        );
+        setApuntes(relacionados);
+      }
+    } catch (error) {
+      console.error('❌ Error cargando datos:', error);
     }
-
     setCargando(false);
   };
 
@@ -105,13 +109,12 @@ export default function DetalleTarea() {
     entrenamiento: '💪', personal: '🧘', otro: '📌'
   };
 
-  const tieneImagenes = tarea.imagenes && tarea.imagenes.length > 0;
-  const tieneVideos = tarea.videos && tarea.videos.length > 0;
+  const tieneImagenes = tarea.imagenes && Array.isArray(tarea.imagenes) && tarea.imagenes.length > 0;
+  const tieneVideos = tarea.videos && Array.isArray(tarea.videos) && tarea.videos.length > 0;
 
   return (
     <div className="min-h-screen bg-background text-foreground transition-colors duration-500">
       <div className="px-4 py-6 space-y-5 max-w-lg mx-auto pb-24">
-        {/* Nav */}
         <div className="flex items-center justify-between">
           <button
             onClick={() => navigate(-1)}
@@ -147,7 +150,6 @@ export default function DetalleTarea() {
           </div>
         ) : (
           <>
-            {/* Tarjeta principal */}
             <div className={cn('rounded-2xl border-2 p-5 space-y-4 bg-card', config.card, config.glow)}>
               <div className="flex items-center justify-between">
                 <span className={cn('text-xs font-bold px-3 py-1 rounded-full border', config.badge)}>
@@ -178,8 +180,8 @@ export default function DetalleTarea() {
                       : `${resultado.diasRestantes}d`
                   },
                   { 
-                    icon: AlertTriangle, 
-                    label: 'Dificultad', 
+                    icon: Calendar,
+                    label: 'Dificultad',
                     value: `${tarea.dificultad || 5}/10` 
                   },
                 ].map(({ icon: Icon, label, value }) => (
@@ -199,10 +201,6 @@ export default function DetalleTarea() {
               )}
 
               <div className="rounded-xl bg-muted/30 p-3 border border-border">
-                <div className="flex items-center gap-2 mb-1">
-                  <Brain className="w-4 h-4 text-primary" />
-                  <span className="text-xs font-bold text-foreground">🧠 Sistema Experto con Aprendizaje</span>
-                </div>
                 <p className="text-sm text-foreground/80 leading-relaxed">{recomendacion}</p>
               </div>
 
@@ -222,7 +220,6 @@ export default function DetalleTarea() {
               </button>
             </div>
 
-            {/* ===== IMÁGENES DE LA TAREA ===== */}
             {tieneImagenes && (
               <div className="rounded-2xl border-2 border-border bg-card p-5">
                 <div className="flex items-center gap-2 mb-3">
@@ -244,7 +241,6 @@ export default function DetalleTarea() {
               </div>
             )}
 
-            {/* ===== VIDEOS DE LA TAREA ===== */}
             {tieneVideos && (
               <div className="rounded-2xl border-2 border-border bg-card p-5">
                 <div className="flex items-center gap-2 mb-3">
@@ -266,7 +262,6 @@ export default function DetalleTarea() {
               </div>
             )}
 
-            {/* Descripción */}
             {tarea.descripcion && (
               <div className="rounded-2xl border-2 border-border bg-card p-5">
                 <div className="flex items-center gap-2 mb-3">
@@ -281,7 +276,6 @@ export default function DetalleTarea() {
               </div>
             )}
 
-            {/* Apuntes relacionados */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">

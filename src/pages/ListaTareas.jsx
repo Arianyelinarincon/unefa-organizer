@@ -3,9 +3,9 @@ import { base44 } from '@/api/base44Client';
 import { Link } from 'react-router-dom';
 import { calcularPrioridad, ordenarPorPrioridad } from '@/lib/sistemaExperto';
 import TarjetaTarea from '@/components/tareas/TarjetaTarea';
-import { GraduationCap, Search, PlusCircle, AlertTriangle } from 'lucide-react';
+import { GraduationCap, Search, PlusCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { getMaterias } from '@/lib/userProfile';
+import { getDatosPerfilActivo } from '@/lib/perfiles';
 
 const FILTROS = [
   { value: 'todos', label: 'Todos' },
@@ -21,15 +21,19 @@ export default function ListaTareas() {
   const [filtro, setFiltro] = useState('todos');
   const [busqueda, setBusqueda] = useState('');
   const [materiaFiltro, setMateriaFiltro] = useState('todas');
-  const [materiasDelPerfil, setMateriasDelPerfil] = useState(getMaterias());
+  const [materiasDelPerfil, setMateriasDelPerfil] = useState([]);
   
-  // ===== ACTUALIZAR MATERIAS CUANDO CAMBIE EL PERFIL =====
+  useEffect(() => {
+    const perfil = getDatosPerfilActivo();
+    setMateriasDelPerfil(perfil?.materias || []);
+  }, []);
+  
   useEffect(() => {
     const handlePerfilActualizado = () => {
-      setMateriasDelPerfil(getMaterias());
+      const perfil = getDatosPerfilActivo();
+      setMateriasDelPerfil(perfil?.materias || []);
     };
     
-    // Escuchar cambios en localStorage
     window.addEventListener('storage', handlePerfilActualizado);
     window.addEventListener('perfilActualizado', handlePerfilActualizado);
     
@@ -47,8 +51,14 @@ export default function ListaTareas() {
 
   const cargarTareas = async () => {
     setCargando(true);
-    const data = await base44.entities.Tarea.list('-created_date', 200);
-    setTareas(data);
+    try {
+      const data = await base44.entities.Tarea.list('-created_date', 200);
+      // ✅ FORZAR A QUE SEA UN ARRAY
+      setTareas(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error('❌ Error cargando tareas:', error);
+      setTareas([]);
+    }
     setCargando(false);
   };
 
@@ -57,26 +67,28 @@ export default function ListaTareas() {
     cargarTareas();
   };
 
+  // ✅ VALIDACIONES DE SEGURIDAD
+  const tareasArray = Array.isArray(tareas) ? tareas : [];
+  
   const tareasFiltradas = (() => {
-    let resultado = tareas;
+    let resultado = tareasArray;
 
     if (filtro === 'completadas') {
-      resultado = resultado.filter(t => t.completada);
+      resultado = resultado.filter(t => t && t.completada);
     } else if (filtro !== 'todos') {
-      resultado = resultado.filter(t => !t.completada && calcularPrioridad(t).prioridad === filtro);
+      resultado = resultado.filter(t => t && !t.completada && calcularPrioridad(t).prioridad === filtro);
     } else {
-      resultado = resultado.filter(t => !t.completada);
+      resultado = resultado.filter(t => t && !t.completada);
     }
 
     if (materiaFiltro !== 'todas') {
-      resultado = resultado.filter(t => t.materia === materiaFiltro);
+      resultado = resultado.filter(t => t && t.materia === materiaFiltro);
     }
 
     if (busqueda.trim()) {
       const q = busqueda.toLowerCase();
       resultado = resultado.filter(t =>
-        t.titulo?.toLowerCase().includes(q) ||
-        t.materia?.toLowerCase().includes(q)
+        t && (t.titulo?.toLowerCase().includes(q) || t.materia?.toLowerCase().includes(q))
       );
     }
 
@@ -90,7 +102,6 @@ export default function ListaTareas() {
     <div className="min-h-screen bg-background text-foreground transition-colors duration-500">
       <div className="px-4 py-6 space-y-5 max-w-lg mx-auto pb-28">
         
-        {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <GraduationCap className="w-5 h-5 text-primary" />
@@ -105,7 +116,6 @@ export default function ListaTareas() {
           </Link>
         </div>
 
-        {/* Búsqueda */}
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input
@@ -117,7 +127,6 @@ export default function ListaTareas() {
           />
         </div>
 
-        {/* ===== FILTRO POR MATERIA (del perfil) ===== */}
         {materiasFiltro.length > 1 && (
           <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
             {materiasFiltro.map(m => (
@@ -137,7 +146,6 @@ export default function ListaTareas() {
           </div>
         )}
 
-        {/* Filtros de prioridad */}
         <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
           {FILTROS.map(({ value, label }) => (
             <button
@@ -155,12 +163,10 @@ export default function ListaTareas() {
           ))}
         </div>
 
-        {/* Contador */}
         <p className="text-xs text-muted-foreground">
           {tareasFiltradas.length} tarea{tareasFiltradas.length !== 1 ? 's' : ''}
         </p>
 
-        {/* Lista */}
         <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1 scroll-sutil">
           {cargando ? (
             <div className="space-y-3">
