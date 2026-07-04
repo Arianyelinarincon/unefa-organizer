@@ -4,14 +4,7 @@
 
 import { differenceInDays, parseISO, startOfDay, isValid } from 'date-fns';
 
-// ===== BASE DE CONOCIMIENTO (aprende con el tiempo) =====
 const HISTORIAL_KEY = 'unefa_historial_aprendizaje';
-
-// Estructura del historial:
-// {
-//   "Matemáticas": { total: 10, completadas: 8, promedio: 80% },
-//   "Física": { total: 5, completadas: 2, promedio: 40% },
-// }
 
 function getHistorial() {
   try {
@@ -106,7 +99,6 @@ function scoreDificultad(dificultad) {
 
 export function calcularPrioridad(tarea) {
   try {
-    // ✅ VALIDACIÓN DE TAREA
     if (!tarea || typeof tarea !== 'object') {
       console.warn('Tarea inválida en calcularPrioridad:', tarea);
       return {
@@ -226,10 +218,8 @@ export function getPrioridadConfig(prioridad) {
   return configs[prioridad] || configs.verde;
 }
 
-// ✅ FUNCIÓN CORREGIDA CON VALIDACIÓN DE ARRAY
 export function ordenarPorPrioridad(tareas) {
   try {
-    // ✅ VALIDACIÓN ESTRICTA
     if (!tareas) {
       console.warn('ordenarPorPrioridad: tareas es null o undefined');
       return [];

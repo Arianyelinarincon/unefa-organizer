@@ -349,3 +349,54 @@
 .scroll-sutil:hover::-webkit-scrollbar-thumb {
   background: hsl(var(--primary) / 0.25);
 }
+
+/* ============================================================
+   ✅ MEJORAS PARA APK (TÁCTIL Y CELULAR)
+   ============================================================ */
+
+/* ✅ Efecto ripple al tocar */
+.touch-ripple {
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.touch-ripple::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.2);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.touch-ripple:active::after {
+  opacity: 1;
+}
+
+/* ✅ Eliminar delay de 300ms en clics */
+* {
+  touch-action: manipulation;
+}
+
+/* ✅ Mejor scroll en Android */
+.scroll-suave {
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+
+/* ✅ Tamaño mínimo de botones para dedos (44px) */
+.btn-touch {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* ✅ Feedback de presión en tarjetas */
+.card-touch {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.card-touch:active {
+  transform: scale(0.97);
+}

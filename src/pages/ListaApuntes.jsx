@@ -1,25 +1,36 @@
 import { useState, useEffect } from 'react';
-import { base44 } from '@/api/base44Client';
 import { Link } from 'react-router-dom';
 import TarjetaApunte from '@/components/apuntes/TarjetaApunte';
 import { BookOpen, Search, PlusCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { getPerfilActivo, getApuntesDelPerfil } from '@/lib/perfiles';
 
 export default function ListaApuntes() {
   const [apuntes, setApuntes] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [busqueda, setBusqueda] = useState('');
   const [materiaFiltro, setMateriaFiltro] = useState('todas');
+  const [perfilId, setPerfilId] = useState(null);
 
   useEffect(() => {
-    cargarApuntes();
+    const perfil = getPerfilActivo();
+    if (perfil) {
+      setPerfilId(perfil.id);
+      cargarApuntes(perfil.id);
+    } else {
+      setCargando(false);
+    }
   }, []);
 
-  const cargarApuntes = async () => {
+  const cargarApuntes = (id) => {
+    const idPerfil = id || perfilId;
+    if (!idPerfil) return;
+    
     setCargando(true);
     try {
-      const data = await base44.entities.Apunte.list('-updated_date', 200);
-      setApuntes(Array.isArray(data) ? data : []);
+      const apuntesGuardados = getApuntesDelPerfil(idPerfil);
+      console.log('📋 Apuntes cargados:', apuntesGuardados);
+      setApuntes(Array.isArray(apuntesGuardados) ? apuntesGuardados : []);
     } catch (error) {
       console.error('❌ Error cargando apuntes:', error);
       setApuntes([]);
@@ -28,17 +39,35 @@ export default function ListaApuntes() {
   };
 
   const apuntesArray = Array.isArray(apuntes) ? apuntes : [];
-  const materias = ['todas', ...new Set(apuntesArray.map(a => a && a.materia).filter(Boolean))];
-
-  const apuntesFiltrados = apuntesArray.filter(a => {
-    if (!a) return false;
-    const matchMateria = materiaFiltro === 'todas' || a.materia === materiaFiltro;
-    const matchBusqueda = !busqueda.trim() ||
-      a.titulo?.toLowerCase().includes(busqueda.toLowerCase()) ||
-      a.materia?.toLowerCase().includes(busqueda.toLowerCase()) ||
-      (a.etiquetas && a.etiquetas.some(t => t.toLowerCase().includes(busqueda.toLowerCase())));
-    return matchMateria && matchBusqueda;
+  
+  const materiasSet = new Set();
+  apuntesArray.forEach(a => {
+    if (a && a.materia) {
+      materiasSet.add(a.materia);
+    }
   });
+  const materias = ['todas', ...materiasSet];
+
+  const apuntesFiltrados = (() => {
+    if (!Array.isArray(apuntesArray) || apuntesArray.length === 0) {
+      return [];
+    }
+    
+    try {
+      return apuntesArray.filter(a => {
+        if (!a) return false;
+        const matchMateria = materiaFiltro === 'todas' || a.materia === materiaFiltro;
+        const matchBusqueda = !busqueda.trim() ||
+          a.titulo?.toLowerCase().includes(busqueda.toLowerCase()) ||
+          a.materia?.toLowerCase().includes(busqueda.toLowerCase()) ||
+          (a.etiquetas && Array.isArray(a.etiquetas) && a.etiquetas.some(t => t.toLowerCase().includes(busqueda.toLowerCase())));
+        return matchMateria && matchBusqueda;
+      });
+    } catch (error) {
+      console.error('❌ Error filtrando apuntes:', error);
+      return [];
+    }
+  })();
 
   const agrupados = apuntesFiltrados.reduce((acc, apunte) => {
     const m = apunte.materia || 'Sin materia';

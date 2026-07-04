@@ -8,7 +8,7 @@ const TEMAS = {
     label: 'Azul',
     color: 'bg-blue-500',
     border: 'border-blue-500',
-    class: '', // Sin clase porque es el default
+    class: '',
   },
   morado: {
     label: 'Morado',
@@ -42,18 +42,40 @@ export default function AppLayout() {
   const [darkMode, setDarkMode] = useState(false);
   const [tema, setTema] = useState('azul');
   const [selectorAbierto, setSelectorAbierto] = useState(false);
+  const [temaCargado, setTemaCargado] = useState(false);
 
+  // ✅ CARGAR TEMA INMEDIATAMENTE (sin flash)
   useEffect(() => {
-    const storedTema = localStorage.getItem('app_tema');
-    const storedDark = localStorage.getItem('app_darkMode');
-    if (storedTema) setTema(storedTema);
-    if (storedDark) setDarkMode(storedDark === 'true');
+    const storedTema = localStorage.getItem('app_tema') || 'azul';
+    const storedDark = localStorage.getItem('app_darkMode') === 'true';
+    
+    setTema(storedTema);
+    setDarkMode(storedDark);
+    
+    const temaClass = TEMAS[storedTema]?.class || '';
+    document.documentElement.className = '';
+    if (storedDark) {
+      document.documentElement.classList.add('dark');
+    }
+    if (temaClass) {
+      document.documentElement.classList.add(temaClass);
+    }
+    setTemaCargado(true);
 
     const handleStorageChange = () => {
-      const newTema = localStorage.getItem('app_tema');
-      const newDark = localStorage.getItem('app_darkMode');
-      if (newTema) setTema(newTema);
-      if (newDark) setDarkMode(newDark === 'true');
+      const newTema = localStorage.getItem('app_tema') || 'azul';
+      const newDark = localStorage.getItem('app_darkMode') === 'true';
+      setTema(newTema);
+      setDarkMode(newDark);
+      
+      const newTemaClass = TEMAS[newTema]?.class || '';
+      document.documentElement.className = '';
+      if (newDark) {
+        document.documentElement.classList.add('dark');
+      }
+      if (newTemaClass) {
+        document.documentElement.classList.add(newTemaClass);
+      }
     };
 
     window.addEventListener('storage', handleStorageChange);
@@ -63,6 +85,14 @@ export default function AppLayout() {
   const cambiarTema = (nuevoTema) => {
     setTema(nuevoTema);
     localStorage.setItem('app_tema', nuevoTema);
+    const temaClass = TEMAS[nuevoTema]?.class || '';
+    document.documentElement.className = '';
+    if (darkMode) {
+      document.documentElement.classList.add('dark');
+    }
+    if (temaClass) {
+      document.documentElement.classList.add(temaClass);
+    }
     setSelectorAbierto(false);
   };
 
@@ -70,7 +100,23 @@ export default function AppLayout() {
     const nuevoModo = !darkMode;
     setDarkMode(nuevoModo);
     localStorage.setItem('app_darkMode', String(nuevoModo));
+    const temaClass = TEMAS[tema]?.class || '';
+    document.documentElement.className = '';
+    if (nuevoModo) {
+      document.documentElement.classList.add('dark');
+    }
+    if (temaClass) {
+      document.documentElement.classList.add(temaClass);
+    }
   };
+
+  if (!temaCargado) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="w-8 h-8 border-2 border-primary/20 border-t-primary rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   const temaActual = TEMAS[tema] || TEMAS.azul;
   const temaClass = temaActual.class;
@@ -96,26 +142,37 @@ export default function AppLayout() {
               <GraduationCap className="w-4 h-4" />
             </div>
             <div>
-              <span className="font-bold text-sm text-foreground">UNEFA</span>
+              <span className="font-bold text-sm text-foreground">Uwawa</span>
               <span className="font-medium text-sm ml-1 text-muted-foreground">Organizer</span>
             </div>
           </div>
+          
           <div className="flex items-center gap-2">
-            {/* Modo oscuro */}
+            {/* ✅ MODO OSCURO - MÁS GRANDE Y CLICKEABLE */}
             <button
               onClick={toggleDarkMode}
-              className="flex items-center justify-center w-9 h-9 rounded-xl text-xs font-bold transition-all hover:scale-105 active:scale-95 bg-primary/20 border border-primary/30 text-primary hover:bg-primary/30"
+              className="flex items-center justify-center px-3 py-2 rounded-xl text-xs font-bold transition-all duration-150 hover:scale-105 active:scale-95 bg-primary/20 border border-primary/30 text-primary hover:bg-primary/30"
+              style={{ 
+                touchAction: 'manipulation',
+                minWidth: '44px',
+                minHeight: '44px'
+              }}
             >
               {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
 
-            {/* Selector de colores */}
+            {/* ✅ SELECTOR DE COLORES - MÁS GRANDE Y CLICKEABLE */}
             <div className="relative">
               <button
                 onClick={() => setSelectorAbierto(!selectorAbierto)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all hover:scale-105 active:scale-95 bg-primary/20 border border-primary/30 text-primary hover:bg-primary/30"
+                className="flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all duration-150 hover:scale-105 active:scale-95 bg-primary/20 border border-primary/30 text-primary hover:bg-primary/30"
+                style={{ 
+                  touchAction: 'manipulation',
+                  minWidth: '44px',
+                  minHeight: '44px'
+                }}
               >
-                <Palette className="w-3.5 h-3.5" />
+                <Palette className="w-4 h-4" />
                 <span className="hidden sm:inline">Tema</span>
               </button>
 
@@ -129,11 +186,15 @@ export default function AppLayout() {
                           key={key}
                           onClick={() => cambiarTema(key)}
                           className={cn(
-                            'flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-colors w-full',
+                            'flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors w-full',
                             tema === key 
                               ? 'bg-primary/20 text-primary' 
                               : 'text-foreground hover:bg-primary/10'
                           )}
+                          style={{ 
+                            touchAction: 'manipulation',
+                            minHeight: '44px'
+                          }}
                         >
                           <div className={cn(
                             'w-4 h-4 rounded-full border-2',
@@ -154,11 +215,17 @@ export default function AppLayout() {
               )}
             </div>
 
+            {/* ✅ NUEVA TAREA - MÁS GRANDE Y CLICKEABLE */}
             <Link
               to="/nueva-tarea"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all hover:scale-105 active:scale-95 bg-primary text-primary-foreground hover:bg-primary/80 shadow-sm shadow-primary/20"
+              className="flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all duration-150 hover:scale-105 active:scale-95 bg-primary text-primary-foreground hover:bg-primary/80 shadow-sm shadow-primary/20"
+              style={{ 
+                touchAction: 'manipulation',
+                minWidth: '44px',
+                minHeight: '44px'
+              }}
             >
-              <PlusCircle className="w-3.5 h-3.5" />
+              <PlusCircle className="w-4 h-4" />
               <span className="hidden sm:inline">Nueva</span>
             </Link>
           </div>
@@ -169,7 +236,7 @@ export default function AppLayout() {
           <Outlet />
         </main>
 
-        {/* NAVEGACIÓN INFERIOR */}
+        {/* ✅ NAVEGACIÓN INFERIOR - MÁS GRANDE Y CLICKEABLE */}
         <nav className={cn(
           'fixed bottom-4 left-4 right-4 z-50 rounded-2xl border-2 px-2 py-2 flex items-center justify-around mx-auto max-w-lg backdrop-blur-xl shadow-xl transition-all duration-500',
           darkMode 
@@ -184,18 +251,23 @@ export default function AppLayout() {
                 key={to}
                 to={to}
                 className={cn(
-                  'flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-all duration-300',
+                  'flex flex-col items-center gap-0.5 px-4 py-2 rounded-xl transition-all duration-300',
                   active
                     ? 'bg-primary/20 text-primary'
                     : 'text-muted-foreground hover:text-primary hover:bg-primary/10'
                 )}
+                style={{ 
+                  touchAction: 'manipulation',
+                  minWidth: '60px',
+                  minHeight: '60px'
+                }}
               >
                 <Icon className={cn(
-                  'w-5 h-5 transition-all',
+                  'w-6 h-6 transition-all',
                   active ? 'scale-110' : ''
                 )} />
                 <span className={cn(
-                  'text-[9px] font-medium transition-all',
+                  'text-[10px] font-medium transition-all',
                   active ? 'scale-105' : ''
                 )}>
                   {label}

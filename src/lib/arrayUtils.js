@@ -11,11 +11,9 @@ export function ensureArray(value, defaultValue = []) {
     return value;
   }
   if (value && typeof value === 'object') {
-    // Si es un objeto, intentar extraer un array
     if (Array.isArray(value.data)) return value.data;
     if (Array.isArray(value.items)) return value.items;
     if (Array.isArray(value.results)) return value.results;
-    // Buscar cualquier propiedad que sea un array
     for (const key of Object.keys(value)) {
       if (Array.isArray(value[key])) {
         console.log(`📋 Usando value.${key} como array`);

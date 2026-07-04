@@ -1,6 +1,8 @@
 // src/lib/perfiles.js
 // Sistema completo de perfiles con datos independientes
 
+import { enviarCodigoRecuperacion } from './emailService';
+
 const PERFILES_KEY = 'unefa_perfiles';
 const PERFIL_ACTIVO_KEY = 'unefa_perfil_activo';
 const CODIGOS_KEY = 'unefa_codigos_recuperacion';
@@ -37,7 +39,6 @@ export function getPerfilActivo() {
     const perfil = JSON.parse(raw);
     console.log('✅ Perfil activo obtenido:', perfil);
     
-    // ✅ VERIFICAR QUE EL PERFIL TENGA LA ESTRUCTURA CORRECTA
     if (!perfil.id || !perfil.nombre) {
       console.error('❌ Perfil inválido, falta id o nombre:', perfil);
       return null;
@@ -57,6 +58,13 @@ export function getDatosPerfilActivo() {
   
   const perfiles = getPerfiles();
   const perfil = perfiles.find(p => p.id === perfilActivo.id);
+  
+  if (perfil) {
+    perfil.materias = Array.isArray(perfil.materias) ? perfil.materias : [];
+    perfil.tareas = Array.isArray(perfil.tareas) ? perfil.tareas : [];
+    perfil.apuntes = Array.isArray(perfil.apuntes) ? perfil.apuntes : [];
+  }
+  
   return perfil || null;
 }
 
@@ -89,7 +97,7 @@ export function crearPerfil(nombre, email, password, materias = []) {
     nombre: nombre.trim(),
     email: email.trim().toLowerCase(),
     password: password.trim(),
-    materias: materias,
+    materias: Array.isArray(materias) ? materias : [],
     tareas: [],
     apuntes: [],
     tema: 'azul',
@@ -129,6 +137,7 @@ export function iniciarSesion(usuario, password) {
     perfil.ultimoAcceso = new Date().toISOString();
     savePerfiles(perfiles);
     localStorage.setItem(PERFIL_ACTIVO_KEY, JSON.stringify(perfil));
+    localStorage.setItem('unefa_perfil', JSON.stringify(perfil));
     
     const guardado = localStorage.getItem(PERFIL_ACTIVO_KEY);
     console.log('✅ Perfil guardado en localStorage:', guardado);
@@ -233,9 +242,9 @@ export function importarPerfil(datosJson, nuevaPassword) {
       nombre: datos.nombre,
       email: datos.email.toLowerCase(),
       password: nuevaPassword.trim(),
-      materias: datos.materias || [],
-      tareas: datos.tareas || [],
-      apuntes: datos.apuntes || [],
+      materias: Array.isArray(datos.materias) ? datos.materias : [],
+      tareas: Array.isArray(datos.tareas) ? datos.tareas : [],
+      apuntes: Array.isArray(datos.apuntes) ? datos.apuntes : [],
       tema: datos.tema || 'azul',
       darkMode: datos.darkMode || false,
       fechaCreacion: datos.fechaCreacion || new Date().toISOString(),
@@ -250,6 +259,10 @@ export function importarPerfil(datosJson, nuevaPassword) {
     return { success: false, error: 'Error al importar: datos inválidos' };
   }
 }
+
+// ============================================================
+// ✅ RECUPERACIÓN DE CONTRASEÑA
+// ============================================================
 
 // ===== GENERAR CÓDIGO DE RECUPERACIÓN =====
 export async function generarCodigoRecuperacion(email) {
@@ -270,7 +283,6 @@ export async function generarCodigoRecuperacion(email) {
   localStorage.setItem(CODIGOS_KEY, JSON.stringify(codigos));
   
   try {
-    const { enviarCodigoRecuperacion } = await import('./emailService');
     const resultadoEmail = await enviarCodigoRecuperacion(email, perfil.nombre, codigo);
     
     if (resultadoEmail.success) {
@@ -281,18 +293,15 @@ export async function generarCodigoRecuperacion(email) {
       };
     } else {
       return { 
-        success: true, 
-        mensaje: `📧 Código: ${codigo} (Error al enviar correo)`,
-        perfil: perfil,
-        codigo: codigo
+        success: false, 
+        error: '❌ No se pudo enviar el correo. Verifica tu conexión e intenta de nuevo.'
       };
     }
-  } catch {
+  } catch (error) {
+    console.error('❌ Error enviando correo:', error);
     return { 
-      success: true, 
-      mensaje: `📧 Código de verificación: ${codigo}`,
-      perfil: perfil,
-      codigo: codigo
+      success: false, 
+      error: '❌ Error al enviar el correo. Intenta de nuevo más tarde.'
     };
   }
 }
@@ -367,4 +376,108 @@ export function cambiarPassword(id, passwordActual, nuevaPassword) {
   }
   
   return { success: true };
+}
+
+// ============================================================
+// ✅ FUNCIONES PARA TAREAS Y APUNTES
+// ============================================================
+
+// ===== GUARDAR TAREAS EN EL PERFIL =====
+export function guardarTareasEnPerfil(id, tareas) {
+  const perfiles = getPerfiles();
+  const index = perfiles.findIndex(p => p.id === id);
+  
+  if (index === -1) {
+    return { success: false, error: 'Perfil no encontrado' };
+  }
+  
+  const tareasConImagenes = tareas.map(t => ({
+    ...t,
+    imagenes: Array.isArray(t.imagenes) ? t.imagenes : [],
+    videos: Array.isArray(t.videos) ? t.videos : []
+  }));
+  
+  perfiles[index].tareas = tareasConImagenes;
+  savePerfiles(perfiles);
+  
+  const activo = getPerfilActivo();
+  if (activo && activo.id === id) {
+    localStorage.setItem(PERFIL_ACTIVO_KEY, JSON.stringify(perfiles[index]));
+  }
+  
+  console.log('✅ Tareas guardadas en perfil:', perfiles[index].tareas);
+  
+  return { success: true };
+}
+
+// ===== OBTENER TAREAS DEL PERFIL =====
+export function getTareasDelPerfil(id) {
+  const perfiles = getPerfiles();
+  const perfil = perfiles.find(p => p.id === id);
+  return perfil?.tareas || [];
+}
+
+// ===== GUARDAR APUNTES EN EL PERFIL =====
+export function guardarApuntesEnPerfil(id, apuntes) {
+  const perfiles = getPerfiles();
+  const index = perfiles.findIndex(p => p.id === id);
+  
+  if (index === -1) {
+    return { success: false, error: 'Perfil no encontrado' };
+  }
+  
+  perfiles[index].apuntes = Array.isArray(apuntes) ? apuntes : [];
+  savePerfiles(perfiles);
+  
+  const activo = getPerfilActivo();
+  if (activo && activo.id === id) {
+    localStorage.setItem(PERFIL_ACTIVO_KEY, JSON.stringify(perfiles[index]));
+  }
+  
+  console.log('✅ Apuntes guardados en perfil:', perfiles[index].apuntes);
+  
+  return { success: true };
+}
+
+// ===== OBTENER APUNTES DEL PERFIL =====
+export function getApuntesDelPerfil(id) {
+  const perfiles = getPerfiles();
+  const perfil = perfiles.find(p => p.id === id);
+  return perfil?.apuntes || [];
+}
+
+// ============================================================
+// ✅ SOLICITAR PERMISOS DE GALERÍA
+// ============================================================
+
+export async function solicitarPermisosGaleria() {
+  try {
+    console.log('📸 Solicitando permisos de galería...');
+    
+    if ('android' in window) {
+      try {
+        const { Filesystem, Directory } = await import('@capacitor/filesystem');
+        await Filesystem.readdir({
+          path: '',
+          directory: Directory.Documents
+        });
+        console.log('✅ Permiso de galería concedido');
+      } catch (error) {
+        console.log('⚠️ Permiso de galería:', error);
+      }
+    } else {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/*';
+      input.style.display = 'none';
+      document.body.appendChild(input);
+      input.click();
+      setTimeout(() => {
+        document.body.removeChild(input);
+      }, 100);
+      console.log('✅ Permiso de galería solicitado en web');
+    }
+  } catch (error) {
+    console.error('❌ Error solicitando permiso de galería:', error);
+  }
 }

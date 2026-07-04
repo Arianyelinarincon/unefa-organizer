@@ -1,6 +1,6 @@
+import { vibrateSuccess } from '@/lib/vibration';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { base44 } from '@/api/base44Client';
 import { calcularPrioridad, getPrioridadConfig, registrarResultadoTarea, getRecomendacion } from '@/lib/sistemaExperto';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -11,6 +11,14 @@ import {
 import { cn } from '@/lib/utils';
 import TarjetaApunte from '@/components/apuntes/TarjetaApunte';
 import FormularioTarea from '@/components/tareas/FormularioTarea';
+import { getPerfilActivo, getTareasDelPerfil, guardarTareasEnPerfil, getApuntesDelPerfil } from '@/lib/perfiles';
+import ImageLightbox from '@/components/ImageLightbox';
+
+const TIPO_ICONS = {
+  examen: '📝', trabajo: '📋', practica: '🔬',
+  exposicion: '🎤', proyecto: '🏗️', quiz: '❓', tarea: '✏️',
+  entrenamiento: '💪', personal: '🧘', otro: '📌'
+};
 
 export default function DetalleTarea() {
   const { id } = useParams();
@@ -21,61 +29,141 @@ export default function DetalleTarea() {
   const [cargando, setCargando] = useState(true);
   const [editando, setEditando] = useState(false);
   const [guardando, setGuardando] = useState(false);
+  const [perfil, setPerfil] = useState(null);
+
+  // ✅ ESTADOS PARA LIGHTBOX
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState(0);
 
   useEffect(() => {
-    cargarDatos();
+    const perfilActivo = getPerfilActivo();
+    if (!perfilActivo) {
+      navigate('/login', { replace: true });
+      return;
+    }
+    setPerfil(perfilActivo);
+    cargarDatos(perfilActivo.id);
   }, [id]);
 
-  const cargarDatos = async () => {
+  const cargarDatos = (perfilId) => {
     setCargando(true);
     try {
-      const [tareaData, todosApuntes] = await Promise.all([
-        base44.entities.Tarea.filter({ id }),
-        base44.entities.Apunte.list('-updated_date', 100),
-      ]);
-
-      const tareaObj = Array.isArray(tareaData) ? tareaData[0] : tareaData;
-      setTarea(tareaObj);
-
-      if (tareaObj?.materia) {
-        const apuntesArray = Array.isArray(todosApuntes) ? todosApuntes : [];
-        const relacionados = apuntesArray.filter(a =>
-          a && a.materia?.toLowerCase().trim() === tareaObj.materia?.toLowerCase().trim()
-        );
-        setApuntes(relacionados);
+      const todasLasTareas = getTareasDelPerfil(perfilId);
+      const tareaEncontrada = todasLasTareas.find(t => t.id === id);
+      
+      if (!tareaEncontrada) {
+        console.error('❌ Tarea no encontrada:', id);
+        setTarea(null);
+        setCargando(false);
+        return;
       }
+      
+      // ✅ Asegurar que imágenes y videos sean arrays
+      if (tareaEncontrada.imagenes) {
+        tareaEncontrada.imagenes = Array.isArray(tareaEncontrada.imagenes) 
+          ? tareaEncontrada.imagenes 
+          : [];
+      }
+      if (tareaEncontrada.videos) {
+        tareaEncontrada.videos = Array.isArray(tareaEncontrada.videos) 
+          ? tareaEncontrada.videos 
+          : [];
+      }
+      
+      setTarea(tareaEncontrada);
+      
+      const todosLosApuntes = getApuntesDelPerfil(perfilId);
+      const apuntesRelacionados = todosLosApuntes.filter(a => a.tareaId === id);
+      setApuntes(apuntesRelacionados);
+      
     } catch (error) {
       console.error('❌ Error cargando datos:', error);
     }
     setCargando(false);
   };
 
-  const handleToggle = async () => {
-    if (!tarea) return;
+  // ✅ FUNCIÓN PARA ABRIR LIGHTBOX
+  const handleImageClick = (index) => {
+    setLightboxIndex(index);
+    setLightboxOpen(true);
+  };
+
+  const handleToggle = () => {
+    if (!tarea || !perfil) return;
     
     const nuevaCompletada = !tarea.completada;
+    const tareaActualizada = { ...tarea, completada: nuevaCompletada };
     
-    await base44.entities.Tarea.update(tarea.id, { completada: nuevaCompletada });
+    const todasLasTareas = getTareasDelPerfil(perfil.id);
+    const index = todasLasTareas.findIndex(t => t.id === tarea.id);
+    if (index !== -1) {
+      todasLasTareas[index] = tareaActualizada;
+      guardarTareasEnPerfil(perfil.id, todasLasTareas);
+    }
+    
+    setTarea(tareaActualizada);
     
     if (nuevaCompletada) {
       registrarResultadoTarea(tarea.materia, true);
+      vibrateSuccess();
     }
-    
-    setTarea(prev => ({ ...prev, completada: nuevaCompletada }));
   };
 
-  const handleEliminar = async () => {
+  const handleEliminar = () => {
+    if (!tarea || !perfil) return;
     if (!confirm('¿Eliminar esta tarea?')) return;
-    await base44.entities.Tarea.delete(tarea.id);
+    
+    const todasLasTareas = getTareasDelPerfil(perfil.id);
+    const nuevasTareas = todasLasTareas.filter(t => t.id !== tarea.id);
+    guardarTareasEnPerfil(perfil.id, nuevasTareas);
     navigate('/tareas');
   };
 
-  const handleGuardar = async (datos) => {
+  const handleGuardar = (datos) => {
+    if (!perfil || !tarea) return;
+    
     setGuardando(true);
-    await base44.entities.Tarea.update(tarea.id, datos);
-    setEditando(false);
-    setGuardando(false);
-    cargarDatos();
+    try {
+      // ✅ Asegurar que imágenes y videos se guarden correctamente
+      const imagenesGuardar = (datos.imagenes || []).map(img => ({
+        id: img.id || Date.now().toString(36) + Math.random().toString(36).substring(2, 6),
+        url: img.url || img,
+        nombre: img.nombre || 'imagen.jpg',
+      }));
+
+      const videosGuardar = (datos.videos || []).map(v => ({
+        id: v.id || Date.now().toString(36) + Math.random().toString(36).substring(2, 6),
+        url: v.url || v,
+        nombre: v.nombre || 'video.mp4',
+      }));
+
+      const tareaActualizada = {
+        ...tarea,
+        titulo: datos.titulo,
+        materia: datos.materia,
+        descripcion: datos.descripcion || '',
+        fecha_entrega: datos.fecha_entrega,
+        dificultad: datos.dificultad || 5,
+        tipo: datos.tipo || 'tarea',
+        imagenes: imagenesGuardar,
+        videos: videosGuardar
+      };
+      
+      const todasLasTareas = getTareasDelPerfil(perfil.id);
+      const index = todasLasTareas.findIndex(t => t.id === tarea.id);
+      if (index !== -1) {
+        todasLasTareas[index] = tareaActualizada;
+        guardarTareasEnPerfil(perfil.id, todasLasTareas);
+      }
+      
+      setTarea(tareaActualizada);
+      setEditando(false);
+      setGuardando(false);
+      
+    } catch (error) {
+      console.error('❌ Error actualizando tarea:', error);
+      setGuardando(false);
+    }
   };
 
   if (cargando) {
@@ -102,13 +190,6 @@ export default function DetalleTarea() {
   const resultado = calcularPrioridad(tarea);
   const config = getPrioridadConfig(tarea.completada ? 'verde' : resultado.prioridad);
   const recomendacion = getRecomendacion(resultado, tarea.materia);
-
-  const TIPO_ICONS = {
-    examen: '📝', trabajo: '📋', practica: '🔬',
-    exposicion: '🎤', proyecto: '🏗️', quiz: '❓', tarea: '✏️',
-    entrenamiento: '💪', personal: '🧘', otro: '📌'
-  };
-
   const tieneImagenes = tarea.imagenes && Array.isArray(tarea.imagenes) && tarea.imagenes.length > 0;
   const tieneVideos = tarea.videos && Array.isArray(tarea.videos) && tarea.videos.length > 0;
 
@@ -124,7 +205,7 @@ export default function DetalleTarea() {
           </button>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => setEditando(true)}
+              onClick={() => setEditando(!editando)}
               className="w-8 h-8 rounded-lg border border-border bg-card flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary/30 transition"
             >
               <Edit2 className="w-3.5 h-3.5" />
@@ -153,7 +234,7 @@ export default function DetalleTarea() {
             <div className={cn('rounded-2xl border-2 p-5 space-y-4 bg-card', config.card, config.glow)}>
               <div className="flex items-center justify-between">
                 <span className={cn('text-xs font-bold px-3 py-1 rounded-full border', config.badge)}>
-                  {config.icon} {config.label} · {resultado.puntuacion} pts
+                  {config.icon} {config.label}
                 </span>
                 <span className="text-3xl">{TIPO_ICONS[tarea.tipo] || '📄'}</span>
               </div>
@@ -207,7 +288,7 @@ export default function DetalleTarea() {
               <button
                 onClick={handleToggle}
                 className={cn(
-                  'w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border-2 text-sm font-bold transition-all',
+                  'w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border-2 text-sm font-bold transition-all active:scale-95',
                   tarea.completada
                     ? 'bg-emerald-500/20 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10'
                     : 'bg-primary/10 border-primary/30 text-primary hover:bg-primary/20'
@@ -220,6 +301,7 @@ export default function DetalleTarea() {
               </button>
             </div>
 
+            {/* ✅ IMÁGENES CON LIGHTBOX (CLICKEABLES) */}
             {tieneImagenes && (
               <div className="rounded-2xl border-2 border-border bg-card p-5">
                 <div className="flex items-center gap-2 mb-3">
@@ -228,7 +310,11 @@ export default function DetalleTarea() {
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   {tarea.imagenes.map((img, index) => (
-                    <div key={index} className="relative aspect-square rounded-xl overflow-hidden border border-border">
+                    <div 
+                      key={index} 
+                      className="relative aspect-square rounded-xl overflow-hidden border border-border cursor-pointer hover:border-primary/50 hover:scale-[1.02] transition-all"
+                      onClick={() => handleImageClick(index)}
+                    >
                       <img
                         src={img.url}
                         alt={`Imagen ${index + 1}`}
@@ -281,14 +367,14 @@ export default function DetalleTarea() {
                 <div className="flex items-center gap-2">
                   <BookOpen className="w-4 h-4 text-primary" />
                   <h3 className="text-sm font-bold text-foreground">
-                    📚 Apuntes de {tarea.materia}
+                    📚 Apuntes relacionados ({apuntes.length})
                   </h3>
                 </div>
                 <Link
-                  to={`/nuevo-apunte?materia=${encodeURIComponent(tarea.materia)}`}
+                  to={`/nuevo-apunte?materia=${encodeURIComponent(tarea.materia)}&tareaId=${tarea.id}`}
                   className="text-xs text-primary font-bold hover:underline"
                 >
-                  + Nuevo
+                  + Nuevo Apunte
                 </Link>
               </div>
 
@@ -296,13 +382,13 @@ export default function DetalleTarea() {
                 <div className="rounded-2xl border-2 border-border bg-card p-6 text-center">
                   <BookOpen className="w-8 h-8 text-muted-foreground/30 mx-auto mb-2" />
                   <p className="text-sm font-medium text-muted-foreground">
-                    No hay apuntes de {tarea.materia} aún
+                    No hay apuntes relacionados con esta tarea
                   </p>
                   <Link
-                    to={`/nuevo-apunte?materia=${encodeURIComponent(tarea.materia)}`}
+                    to={`/nuevo-apunte?materia=${encodeURIComponent(tarea.materia)}&tareaId=${tarea.id}`}
                     className="mt-3 text-sm text-primary font-bold hover:underline inline-block"
                   >
-                    ✨ Crear primer apunte
+                    ✨ Crear apunte para esta tarea
                   </Link>
                 </div>
               ) : (
@@ -316,6 +402,14 @@ export default function DetalleTarea() {
           </>
         )}
       </div>
+
+      {/* ✅ LIGHTBOX PARA IMÁGENES */}
+      <ImageLightbox
+        images={tarea.imagenes || []}
+        initialIndex={lightboxIndex}
+        isOpen={lightboxOpen}
+        onClose={() => setLightboxOpen(false)}
+      />
     </div>
   );
 }

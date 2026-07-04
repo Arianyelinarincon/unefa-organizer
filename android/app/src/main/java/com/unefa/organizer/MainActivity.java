@@ -1,4 +1,4 @@
-package com.unefaorganizer.app;
+package com.unefa.organizer;
 
 import com.getcapacitor.BridgeActivity;
 

@@ -1,11 +1,10 @@
 import { useState, useEffect } from 'react';
-import { base44 } from '@/api/base44Client';
 import { Link } from 'react-router-dom';
 import { calcularPrioridad, ordenarPorPrioridad } from '@/lib/sistemaExperto';
 import TarjetaTarea from '@/components/tareas/TarjetaTarea';
 import { GraduationCap, Search, PlusCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { getDatosPerfilActivo } from '@/lib/perfiles';
+import { getPerfilActivo, getTareasDelPerfil, guardarTareasEnPerfil } from '@/lib/perfiles';
 
 const FILTROS = [
   { value: 'todos', label: 'Todos' },
@@ -22,39 +21,28 @@ export default function ListaTareas() {
   const [busqueda, setBusqueda] = useState('');
   const [materiaFiltro, setMateriaFiltro] = useState('todas');
   const [materiasDelPerfil, setMateriasDelPerfil] = useState([]);
+  const [perfilId, setPerfilId] = useState(null);
   
   useEffect(() => {
-    const perfil = getDatosPerfilActivo();
-    setMateriasDelPerfil(perfil?.materias || []);
-  }, []);
-  
-  useEffect(() => {
-    const handlePerfilActualizado = () => {
-      const perfil = getDatosPerfilActivo();
-      setMateriasDelPerfil(perfil?.materias || []);
-    };
+  const perfil = getPerfilActivo();
+  if (perfil) {
+    setPerfilId(perfil.id);
+    setMateriasDelPerfil(Array.isArray(perfil.materias) ? perfil.materias : []);
+    cargarTareas(perfil.id);
+  } else {
+    setCargando(false);
+  }
+}, []);
+
+  const cargarTareas = (id) => {
+    const idPerfil = id || perfilId;
+    if (!idPerfil) return;
     
-    window.addEventListener('storage', handlePerfilActualizado);
-    window.addEventListener('perfilActualizado', handlePerfilActualizado);
-    
-    return () => {
-      window.removeEventListener('storage', handlePerfilActualizado);
-      window.removeEventListener('perfilActualizado', handlePerfilActualizado);
-    };
-  }, []);
-
-  const materiasFiltro = ['todas', ...materiasDelPerfil];
-
-  useEffect(() => {
-    cargarTareas();
-  }, []);
-
-  const cargarTareas = async () => {
     setCargando(true);
     try {
-      const data = await base44.entities.Tarea.list('-created_date', 200);
-      // ✅ FORZAR A QUE SEA UN ARRAY
-      setTareas(Array.isArray(data) ? data : []);
+      const tareasGuardadas = getTareasDelPerfil(idPerfil);
+      console.log('📋 Tareas cargadas:', tareasGuardadas);
+      setTareas(Array.isArray(tareasGuardadas) ? tareasGuardadas : []);
     } catch (error) {
       console.error('❌ Error cargando tareas:', error);
       setTareas([]);
@@ -62,23 +50,41 @@ export default function ListaTareas() {
     setCargando(false);
   };
 
-  const handleToggleCompletada = async (tarea) => {
-    await base44.entities.Tarea.update(tarea.id, { completada: !tarea.completada });
-    cargarTareas();
+  const handleToggleCompletada = (tarea) => {
+    if (!perfilId) return;
+    
+    const tareaActualizada = { ...tarea, completada: !tarea.completada };
+    const tareasActualizadas = tareas.map(t => 
+      t.id === tarea.id ? tareaActualizada : t
+    );
+    
+    setTareas(tareasActualizadas);
+    guardarTareasEnPerfil(perfilId, tareasActualizadas);
   };
 
-  // ✅ VALIDACIONES DE SEGURIDAD
+  const materiasArray = Array.isArray(materiasDelPerfil) ? materiasDelPerfil : [];
+  const materiasFiltroLista = ['todas', ...materiasArray];
+
   const tareasArray = Array.isArray(tareas) ? tareas : [];
   
   const tareasFiltradas = (() => {
+    if (!Array.isArray(tareasArray) || tareasArray.length === 0) {
+      return [];
+    }
+    
     let resultado = tareasArray;
 
-    if (filtro === 'completadas') {
-      resultado = resultado.filter(t => t && t.completada);
-    } else if (filtro !== 'todos') {
-      resultado = resultado.filter(t => t && !t.completada && calcularPrioridad(t).prioridad === filtro);
-    } else {
-      resultado = resultado.filter(t => t && !t.completada);
+    try {
+      if (filtro === 'completadas') {
+        resultado = resultado.filter(t => t && t.completada === true);
+      } else if (filtro !== 'todos') {
+        resultado = resultado.filter(t => t && !t.completada && calcularPrioridad(t).prioridad === filtro);
+      } else {
+        resultado = resultado.filter(t => t && !t.completada);
+      }
+    } catch (error) {
+      console.error('❌ Error filtrando por prioridad:', error);
+      return [];
     }
 
     if (materiaFiltro !== 'todas') {
@@ -93,9 +99,18 @@ export default function ListaTareas() {
     }
 
     if (filtro !== 'completadas') {
-      return ordenarPorPrioridad(resultado);
+      if (!Array.isArray(resultado) || resultado.length === 0) {
+        return [];
+      }
+      try {
+        return ordenarPorPrioridad(resultado);
+      } catch (error) {
+        console.error('❌ Error ordenando tareas:', error);
+        return resultado;
+      }
     }
-    return resultado;
+    
+    return Array.isArray(resultado) ? resultado : [];
   })();
 
   return (
@@ -127,9 +142,9 @@ export default function ListaTareas() {
           />
         </div>
 
-        {materiasFiltro.length > 1 && (
+        {materiasFiltroLista.length > 1 && (
           <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
-            {materiasFiltro.map(m => (
+            {materiasFiltroLista.map(m => (
               <button
                 key={m}
                 onClick={() => setMateriaFiltro(m)}

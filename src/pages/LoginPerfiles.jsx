@@ -1,35 +1,16 @@
+import { solicitarPermisos } from '@/lib/notificaciones';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
-  User, 
-  Lock, 
-  Plus, 
-  LogIn, 
-  Upload, 
-  Download, 
-  Eye, 
-  EyeOff,
-  Key,
-  AlertCircle,
-  Mail,
-  CheckCircle,
-  XCircle,
-  Send,
-  ShieldCheck,
-  GraduationCap,
-  BookOpen,
-  X
+  User, Lock, Plus, LogIn, Upload, Download, Eye, EyeOff,
+  Key, AlertCircle, Mail, CheckCircle, XCircle, Send,
+  ShieldCheck, GraduationCap, BookOpen, X
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { 
-  getPerfiles, 
-  iniciarSesion, 
-  crearPerfil, 
-  getPerfilActivo,
-  validarCorreo,
-  generarCodigoRecuperacion,
-  verificarCodigoRecuperacion,
-  cambiarPasswordConRecuperacion
+  getPerfiles, iniciarSesion, crearPerfil, getPerfilActivo,
+  validarCorreo, generarCodigoRecuperacion,
+  verificarCodigoRecuperacion, cambiarPasswordConRecuperacion
 } from '@/lib/perfiles';
 
 export default function LoginPerfiles() {
@@ -49,7 +30,6 @@ export default function LoginPerfiles() {
   const [emailRecuperacion, setEmailRecuperacion] = useState('');
   const [emailValido, setEmailValido] = useState(null);
 
-  // Verificar si ya hay sesión activa (solo al montar el componente)
   useEffect(() => {
     const perfilActivo = getPerfilActivo();
     if (perfilActivo) {
@@ -57,7 +37,6 @@ export default function LoginPerfiles() {
     }
   }, [navigate]);
 
-  // Validar correo en tiempo real
   useEffect(() => {
     if (email.length > 0) {
       setEmailValido(validarCorreo(email));
@@ -77,8 +56,7 @@ export default function LoginPerfiles() {
     }, 5000);
   };
 
-  // ===== INICIAR SESIÓN =====
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
     
     console.log('🔍 1. Iniciando login...');
@@ -96,6 +74,11 @@ export default function LoginPerfiles() {
     
     if (resultado.success) {
       console.log('🔍 4. Login exitoso, navegando a dashboard...');
+      try {
+        await solicitarPermisos();
+      } catch (error) {
+        console.error('❌ Error al pedir permisos:', error);
+      }
       navigate('/dashboard', { replace: true });
     } else {
       console.log('❌ Login falló:', resultado.error);
@@ -103,8 +86,7 @@ export default function LoginPerfiles() {
     }
   };
 
-  // ===== REGISTRARSE =====
-  const handleRegistro = (e) => {
+  const handleRegistro = async (e) => {
     e.preventDefault();
     
     if (!nombre.trim()) {
@@ -128,14 +110,28 @@ export default function LoginPerfiles() {
       return;
     }
     
+    console.log('📝 Creando perfil:', { nombre, email, password, materias });
+    
     const resultado = crearPerfil(nombre, email, password, materias);
+    console.log('📝 Resultado crearPerfil:', resultado);
+    
     if (resultado.success) {
+      console.log('✅ Perfil creado, iniciando sesión...');
       mostrarMensaje(`✅ Perfil "${nombre}" creado correctamente.`, 'success');
       
       const loginResultado = iniciarSesion(nombre, password);
+      console.log('✅ Resultado iniciarSesion:', loginResultado);
+      
       if (loginResultado.success) {
+        console.log('✅ Login exitoso, navegando a dashboard...');
+        try {
+          await solicitarPermisos();
+        } catch (error) {
+          console.error('❌ Error al pedir permisos:', error);
+        }
         navigate('/dashboard', { replace: true });
       } else {
+        console.error('❌ Login falló después de registro:', loginResultado.error);
         setNombre('');
         setEmail('');
         setPassword('');
@@ -145,6 +141,7 @@ export default function LoginPerfiles() {
         mostrarMensaje('✅ Perfil creado. Inicia sesión con tus credenciales.', 'success');
       }
     } else {
+      console.error('❌ Error creando perfil:', resultado.error);
       mostrarMensaje('❌ ' + resultado.error, 'error');
     }
   };
@@ -240,7 +237,7 @@ export default function LoginPerfiles() {
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary/20 border border-primary/30 text-primary mb-3">
             <GraduationCap className="w-7 h-7" />
           </div>
-          <h1 className="text-2xl font-bold text-foreground">UNEFA Organizer</h1>
+          <h1 className="text-2xl font-bold text-foreground">UOrganizer</h1>
           <p className="text-sm text-muted-foreground">
             {modo === 'login' ? 'Inicia sesión en tu perfil' :
              modo === 'registro' ? 'Crea una nueva cuenta' :
@@ -249,26 +246,6 @@ export default function LoginPerfiles() {
              'Nueva contraseña'}
           </p>
         </div>
-
-        {/* ===== BOTONES DE DEBUG ===== */}
-        <button
-          onClick={() => {
-            console.log('🔍 VERIFICANDO LOCALSTORAGE...');
-            const perfiles = localStorage.getItem('unefa_perfiles');
-            const activo = localStorage.getItem('unefa_perfil_activo');
-            console.log('📋 Perfiles guardados:', perfiles);
-            console.log('📋 Perfil activo:', activo);
-            alert(
-              '📱 ESTADO DE LA APP\n\n' +
-              'Perfiles: ' + (perfiles ? '✅ Existe' : '❌ No existe') + '\n' +
-              'Perfil Activo: ' + (activo ? '✅ Existe' : '❌ No existe') + '\n\n' +
-              'Usuario: ' + (activo ? JSON.parse(activo).nombre : 'N/A')
-            );
-          }}
-          className="w-full py-2 mb-2 bg-purple-600 text-white rounded-xl text-sm font-bold"
-        >
-          🐛 DEBUG - Ver estado
-        </button>
 
         <button
           onClick={() => {
@@ -648,7 +625,6 @@ export default function LoginPerfiles() {
           </form>
         )}
 
-        {/* Perfiles existentes */}
         {perfilesGuardados.length > 0 && modo === 'login' && (
           <div className="mt-4 pt-4 border-t border-border">
             <p className="text-xs text-muted-foreground mb-2">Acceso rápido:</p>

@@ -1,225 +1,238 @@
 import { useState, useRef } from 'react';
-import { Camera, X, Image as ImageIcon, Trash2, Upload, Video, File, AlertCircle } from 'lucide-react';
-import { Capacitor } from '@capacitor/core';
+import { Image, Video, Upload, X, Camera } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { guardarMediaEnLocal } from '@/lib/mediaStorage';
 
-export default function SubirImagen({ 
-  imagenes = [], 
-  videos = [], 
-  onAgregarImagen, 
+export default function SubirImagen({
+  imagenes = [],
+  videos = [],
+  onAgregarImagen,
   onEliminarImagen,
   onAgregarVideo,
   onEliminarVideo,
-  maxImages = 10,
-  maxVideos = 5
+  maxImages = 20,
+  maxVideos = 20,
+  compact = false
 }) {
+  const [subiendo, setSubiendo] = useState(false);
   const fileInputRef = useRef(null);
   const videoInputRef = useRef(null);
-  const [cargando, setCargando] = useState(false);
-  const [error, setError] = useState(null);
-  const isNative = Capacitor.isNativePlatform();
+  const cameraInputRef = useRef(null);
 
-  const handleSeleccionarArchivos = (e, tipo) => {
-    const files = Array.from(e.target.files);
-    setCargando(true);
-    setError(null);
+ const handleSubirArchivo = (e, tipo = 'imagen') => {
+  const files = e.target.files;
+  if (!files || files.length === 0) return;
 
-    files.forEach(file => {
-      // ===== SIN LÍMITE DE TAMAÑO =====
-      // Solo verificamos que sea una imagen o video válido
-      if (tipo === 'imagen' && !file.type.startsWith('image/')) {
-        setError(`El archivo "${file.name}" no es una imagen válida.`);
-        setCargando(false);
-        return;
-      }
-      if (tipo === 'video' && !file.type.startsWith('video/')) {
-        setError(`El archivo "${file.name}" no es un video válido.`);
-        setCargando(false);
-        return;
-      }
-      
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const nuevoArchivo = {
-          id: Date.now() + Math.random() * 1000,
-          url: event.target.result,
-          nombre: file.name,
-          tipo: file.type,
-          tamaño: file.size,
-          esVideo: tipo === 'video',
-        };
-        
-        // En web, guardar en localStorage temporalmente
-        if (!isNative) {
-          try {
-            const mediaTemp = JSON.parse(localStorage.getItem('unefa_media_temp') || '[]');
-            mediaTemp.push(nuevoArchivo);
-            localStorage.setItem('unefa_media_temp', JSON.stringify(mediaTemp));
-          } catch (e) {
-            console.warn('No se pudo guardar en localStorage (archivo muy grande)');
-          }
-        }
-        
-        if (tipo === 'video') {
-          onAgregarVideo(nuevoArchivo);
-        } else {
-          onAgregarImagen(nuevoArchivo);
-        }
-      };
-      reader.onerror = () => {
-        setError('Error al leer el archivo. Intenta de nuevo.');
-        setCargando(false);
-      };
-      reader.readAsDataURL(file);
-    });
+  const file = files[0];
+  
+  if (file.size > 50 * 1024 * 1024) {
+  alert('❌ La imagen es demasiado grande. Máximo 50MB.');
+  e.target.value = '';
+  return;
+}
+
+  setSubiendo(true);
+  
+  // ✅ CONVERTIR A BASE64 PARA QUE SE GUARDE PERMANENTEMENTE
+  const reader = new FileReader();
+  reader.onload = (event) => {
+    const url = event.target.result; // ✅ BASE64
+    const id = Date.now().toString(36) + Math.random().toString(36).substring(2, 6);
     
-    setTimeout(() => setCargando(false), 1000);
+    const nuevoMedia = {
+      id,
+      url,
+      nombre: file.name,
+      file: file,
+      esVideo: tipo === 'video'
+    };
+
+    console.log('📸 Nuevo archivo subido:', nuevoMedia);
+
+    if (tipo === 'video') {
+      if (videos.length >= maxVideos) {
+        alert(`❌ Máximo ${maxVideos} videos permitidos`);
+        setSubiendo(false);
+        e.target.value = '';
+        return;
+      }
+      onAgregarVideo(nuevoMedia);
+    } else {
+      if (imagenes.length >= maxImages) {
+        alert(`❌ Máximo ${maxImages} imágenes permitidas`);
+        setSubiendo(false);
+        e.target.value = '';
+        return;
+      }
+      onAgregarImagen(nuevoMedia);
+    }
+
+    setSubiendo(false);
+    e.target.value = '';
+  };
+  reader.readAsDataURL(file);
+};
+
+  const handleTomarFoto = (e) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    
+    const file = files[0];
+    const url = URL.createObjectURL(file);
+    const id = Date.now().toString(36) + Math.random().toString(36).substring(2, 6);
+    
+    const nuevaImagen = {
+      id,
+      url,
+      nombre: `foto_${new Date().toISOString().slice(0, 10)}.jpg`,
+      file: file,
+      esVideo: false
+    };
+
+    console.log('📸 Foto tomada:', nuevaImagen);
+    
+    if (imagenes.length >= maxImages) {
+      alert(`❌ Máximo ${maxImages} imágenes permitidas`);
+      e.target.value = '';
+      return;
+    }
+    
+    onAgregarImagen(nuevaImagen);
     e.target.value = '';
   };
 
-  const handleTomarFoto = () => {
-    fileInputRef.current?.click();
-  };
-
-  const totalMedios = imagenes.length + videos.length;
+  const totalMedia = imagenes.length + videos.length;
 
   return (
     <div className="space-y-3">
-      {/* ===== AVISO PARA WEB ===== */}
-      {!isNative && (
-        <div className="bg-yellow-50 dark:bg-yellow-950/30 border border-yellow-200 dark:border-yellow-800/30 rounded-xl p-3 flex items-start gap-2">
-          <AlertCircle className="w-4 h-4 text-yellow-600 dark:text-yellow-400 mt-0.5 flex-shrink-0" />
-          <div>
-            <p className="text-xs font-medium text-yellow-700 dark:text-yellow-400">
-              ⚠️ Modo web - Las imágenes se guardan temporalmente
-            </p>
-            <p className="text-[10px] text-yellow-600 dark:text-yellow-500">
-              Para guardarlas permanentemente, usa la versión móvil (APK).
-            </p>
-          </div>
-        </div>
-      )}
+      <div className={cn('flex gap-2 flex-wrap', compact ? 'gap-1' : 'gap-2')}>
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={subiendo || imagenes.length >= maxImages}
+          className={cn(
+            'flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 border-dashed text-sm font-medium transition-all active:scale-95',
+            imagenes.length >= maxImages
+              ? 'border-muted/30 text-muted-foreground/50 cursor-not-allowed'
+              : 'border-primary/30 text-primary hover:bg-primary/10 hover:border-primary/50'
+          )}
+        >
+          <Upload className="w-4 h-4" />
+          {compact ? 'Img' : 'Subir imagen'}
+        </button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          onChange={(e) => handleSubirArchivo(e, 'imagen')}
+          className="hidden"
+          multiple={false}
+        />
 
-      {error && (
-        <div className="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/30 rounded-xl p-3">
-          <p className="text-xs font-medium text-red-600 dark:text-red-400">{error}</p>
-        </div>
-      )}
+        <button
+          type="button"
+          onClick={() => videoInputRef.current?.click()}
+          disabled={subiendo || videos.length >= maxVideos}
+          className={cn(
+            'flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 border-dashed text-sm font-medium transition-all active:scale-95',
+            videos.length >= maxVideos
+              ? 'border-muted/30 text-muted-foreground/50 cursor-not-allowed'
+              : 'border-primary/30 text-primary hover:bg-primary/10 hover:border-primary/50'
+          )}
+        >
+          <Video className="w-4 h-4" />
+          {compact ? 'Vid' : 'Subir video'}
+        </button>
+        <input
+          ref={videoInputRef}
+          type="file"
+          accept="video/*"
+          onChange={(e) => handleSubirArchivo(e, 'video')}
+          className="hidden"
+          multiple={false}
+        />
 
-      {/* ===== VISTA PREVIA DE IMÁGENES ===== */}
-      {imagenes.length > 0 && (
-        <div>
-          <p className="text-xs font-medium text-muted-foreground mb-2">📸 Imágenes ({imagenes.length})</p>
-          <div className="grid grid-cols-3 gap-2">
-            {imagenes.map((img, index) => (
-              <div key={img.id || index} className="relative group aspect-square">
-                <img
-                  src={img.url}
-                  alt={img.nombre || 'Imagen'}
-                  className="w-full h-full object-cover rounded-xl border-2 border-border"
-                  loading="lazy"
-                />
-                <button
-                  type="button"
-                  onClick={() => onEliminarImagen(img.id || index)}
-                  className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white flex items-center justify-center hover:scale-110 transition shadow-lg z-10"
-                >
-                  <Trash2 className="w-3 h-3" />
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+        <button
+          type="button"
+          onClick={() => cameraInputRef.current?.click()}
+          disabled={subiendo || imagenes.length >= maxImages}
+          className={cn(
+            'flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 border-dashed text-sm font-medium transition-all active:scale-95',
+            imagenes.length >= maxImages
+              ? 'border-muted/30 text-muted-foreground/50 cursor-not-allowed'
+              : 'border-primary/30 text-primary hover:bg-primary/10 hover:border-primary/50'
+          )}
+        >
+          <Camera className="w-4 h-4" />
+          {compact ? 'Foto' : 'Tomar foto'}
+        </button>
+        <input
+          ref={cameraInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          onChange={handleTomarFoto}
+          className="hidden"
+        />
+      </div>
 
-      {/* ===== VISTA PREVIA DE VIDEOS ===== */}
-      {videos.length > 0 && (
-        <div>
-          <p className="text-xs font-medium text-muted-foreground mb-2">🎬 Videos ({videos.length})</p>
-          <div className="grid grid-cols-3 gap-2">
-            {videos.map((video, index) => (
-              <div key={video.id || index} className="relative group aspect-video">
-                <video
-                  src={video.url}
-                  className="w-full h-full object-cover rounded-xl border-2 border-border"
-                  controls={false}
-                  muted
-                />
-                <div className="absolute inset-0 flex items-center justify-center bg-black/30 rounded-xl">
-                  <div className="w-10 h-10 rounded-full bg-white/80 flex items-center justify-center">
-                    <span className="text-xl">▶</span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onEliminarVideo(video.id || index)}
-                  className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white flex items-center justify-center hover:scale-110 transition shadow-lg z-10"
-                >
-                  <Trash2 className="w-3 h-3" />
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* ===== BOTONES PARA AGREGAR ===== */}
-      {totalMedios < maxImages + maxVideos && (
-        <div className="flex gap-2 flex-wrap">
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={cargando || imagenes.length >= maxImages}
-            className="flex-1 min-w-[80px] flex items-center justify-center gap-1.5 py-2.5 rounded-xl border-2 border-dashed border-primary/30 text-primary font-medium hover:bg-primary/5 hover:border-primary/50 transition disabled:opacity-50 text-xs"
-          >
-            <ImageIcon className="w-4 h-4" />
-            Imagen
-          </button>
-          <button
-            type="button"
-            onClick={() => videoInputRef.current?.click()}
-            disabled={cargando || videos.length >= maxVideos}
-            className="flex-1 min-w-[80px] flex items-center justify-center gap-1.5 py-2.5 rounded-xl border-2 border-dashed border-primary/30 text-primary font-medium hover:bg-primary/5 hover:border-primary/50 transition disabled:opacity-50 text-xs"
-          >
-            <Video className="w-4 h-4" />
-            Video
-          </button>
-          <button
-            type="button"
-            onClick={handleTomarFoto}
-            disabled={cargando || imagenes.length >= maxImages}
-            className="flex-1 min-w-[80px] flex items-center justify-center gap-1.5 py-2.5 rounded-xl border-2 border-dashed border-primary/30 text-primary font-medium hover:bg-primary/5 hover:border-primary/50 transition disabled:opacity-50 text-xs"
-          >
-            <Camera className="w-4 h-4" />
-            Cámara
-          </button>
-        </div>
-      )}
-
-      {/* ===== INPUTS OCULTOS ===== */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        multiple
-        className="hidden"
-        onChange={(e) => handleSeleccionarArchivos(e, 'imagen')}
-        disabled={cargando}
-      />
-      <input
-        ref={videoInputRef}
-        type="file"
-        accept="video/*"
-        multiple
-        className="hidden"
-        onChange={(e) => handleSeleccionarArchivos(e, 'video')}
-        disabled={cargando}
-      />
-
-      <p className="text-[10px] text-muted-foreground text-center">
-        📸 Agrega imágenes y videos sin límite de tamaño
+      <p className="text-[10px] text-muted-foreground">
+        {totalMedia} archivo{totalMedia !== 1 ? 's' : ''} · 
+        {imagenes.length > 0 && ` ${imagenes.length} imagen${imagenes.length !== 1 ? 'es' : ''}`}
+        {imagenes.length > 0 && videos.length > 0 && ' · '}
+        {videos.length > 0 && ` ${videos.length} video${videos.length !== 1 ? 's' : ''}`}
+        {totalMedia === 0 && ' Sin archivos'}
       </p>
+
+      {imagenes.length > 0 && (
+        <div className="grid grid-cols-3 gap-2">
+          {imagenes.map((img) => (
+            <div key={img.id} className="relative group aspect-square rounded-xl overflow-hidden border border-border bg-muted/20">
+              <img
+                src={img.url}
+                alt={img.nombre || 'Imagen'}
+                className="w-full h-full object-cover"
+              />
+              <button
+                type="button"
+                onClick={() => onEliminarImagen(img.id)}
+                className="absolute top-1 right-1 p-1 rounded-full bg-black/50 text-white hover:bg-black/70 transition opacity-0 group-hover:opacity-100"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {videos.length > 0 && (
+        <div className="grid grid-cols-2 gap-2">
+          {videos.map((video) => (
+            <div key={video.id} className="relative group aspect-video rounded-xl overflow-hidden border border-border bg-black/5">
+              <video
+                src={video.url}
+                className="w-full h-full object-cover"
+                controls
+                playsInline
+                muted
+              />
+              <button
+                type="button"
+                onClick={() => onEliminarVideo(video.id)}
+                className="absolute top-1 right-1 p-1 rounded-full bg-black/50 text-white hover:bg-black/70 transition opacity-0 group-hover:opacity-100"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {subiendo && (
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <div className="w-3 h-3 border-2 border-primary/20 border-t-primary rounded-full animate-spin" />
+          Subiendo archivo...
+        </div>
+      )}
     </div>
   );
 }

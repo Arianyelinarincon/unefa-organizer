@@ -42,15 +42,20 @@ export default function HorarioSemanal() {
 
   const cargarTareas = async () => {
     setCargando(true);
-    const data = await base44.entities.Tarea.list('-fecha_entrega', 200);
-    setTareas(data);
+    try {
+      const data = await base44.entities.Tarea.list('-fecha_entrega', 200);
+      // ✅ VALIDAR QUE SEA ARRAY
+      setTareas(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error('❌ Error cargando tareas en HorarioSemanal:', error);
+      setTareas([]);
+    }
     setCargando(false);
   };
 
   const inicioSemana = addDays(startOfWeek(new Date(), { weekStartsOn: 1 }), semanaOffset * 7);
   const diasSemana = Array.from({ length: 7 }, (_, i) => addDays(inicioSemana, i));
   
-  // Datos del mes para la vista expandida
   const mesActual = inicioSemana;
   const inicioMes = startOfMonth(mesActual);
   const finMes = endOfMonth(mesActual);
@@ -58,7 +63,9 @@ export default function HorarioSemanal() {
   const primerDiaSemana = getDay(inicioMes);
   const diasPrevios = Array.from({ length: primerDiaSemana === 0 ? 6 : primerDiaSemana - 1 }, (_, i) => i);
 
-  const tareasVisibles = tareas.filter(t => !t.completada);
+  // ✅ VALIDAR QUE tareas SEA ARRAY ANTES DE FILTRAR
+  const tareasArray = Array.isArray(tareas) ? tareas : [];
+  const tareasVisibles = tareasArray.filter(t => t && !t.completada);
 
   const semanaLabel = semanaOffset === 0
     ? 'Esta semana'
@@ -68,14 +75,12 @@ export default function HorarioSemanal() {
     ? 'Semana pasada'
     : format(inicioSemana, "'Semana del' d MMM", { locale: es });
 
-  // Función para obtener tareas de un día específico
   const getTareasDelDia = (fecha) => {
     return tareasVisibles.filter(t => 
-      t.fecha_entrega && isSameDay(parseISO(t.fecha_entrega), fecha)
+      t && t.fecha_entrega && isSameDay(parseISO(t.fecha_entrega), fecha)
     );
   };
 
-  // Función para obtener color del día
   const getDiaColor = (fecha) => {
     const tareasDelDia = getTareasDelDia(fecha);
     if (tareasDelDia.length === 0) return null;
@@ -85,7 +90,6 @@ export default function HorarioSemanal() {
     return 'bg-emerald-400';
   };
 
-  // Componente de día para vista semanal
   const DiaCelda = ({ fecha }) => {
     const tareasDelDia = getTareasDelDia(fecha);
     const esHoy = isToday(fecha);
@@ -145,7 +149,6 @@ export default function HorarioSemanal() {
           )}
         </div>
 
-        {/* Puntos de prioridad */}
         {tareasOrdenadas.length > 0 && (
           <div className="flex gap-0.5 justify-center mt-0.5">
             {tareasOrdenadas.slice(0, 4).map((t, i) => {
@@ -226,7 +229,6 @@ export default function HorarioSemanal() {
             {format(mesActual, "MMMM yyyy", { locale: es })}
           </div>
 
-          {/* Días de la semana */}
           <div className="grid grid-cols-7 gap-1 mb-1">
             {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, i) => (
               <div key={i} className="text-center text-[10px] font-bold text-muted-foreground uppercase">
@@ -235,7 +237,6 @@ export default function HorarioSemanal() {
             ))}
           </div>
 
-          {/* Grid de días */}
           <div className="grid grid-cols-7 gap-1">
             {diasPrevios.map((_, i) => (
               <div key={`empty-${i}`} className="aspect-square" />
@@ -250,7 +251,6 @@ export default function HorarioSemanal() {
                 <button
                   key={fecha.toISOString()}
                   onClick={() => {
-                    // Ir al día seleccionado en la vista semanal
                     const diff = Math.floor((fecha - new Date()) / (1000 * 60 * 60 * 24 * 7));
                     setSemanaOffset(0);
                   }}
@@ -280,7 +280,6 @@ export default function HorarioSemanal() {
             })}
           </div>
 
-          {/* Leyenda */}
           <div className="flex items-center justify-center gap-4 mt-3 pt-2 border-t border-border">
             <div className="flex items-center gap-1.5">
               <div className="w-2 h-2 rounded-full bg-red-400" />

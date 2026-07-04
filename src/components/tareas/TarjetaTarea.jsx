@@ -64,14 +64,7 @@ export default function TarjetaTarea({ tarea, onToggleCompletada, compact = fals
             </div>
           </div>
 
-          {!compact && (
-            <div className={cn(
-              'flex-shrink-0 w-9 h-9 rounded-lg flex items-center justify-center text-xs font-bold border bg-card',
-              config.badge
-            )}>
-              {resultado.puntuacion}
-            </div>
-          )}
+          {/* ✅ PUNTUACIÓN ELIMINADA */}
         </div>
 
         {!compact && (

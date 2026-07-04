@@ -1,17 +1,32 @@
 {
-  "appId": "com.unefaorganizer.app",
-  "appName": "UNEFA Organizer",
+  "appId": "com.unefa.organizer",
+  "appName": "Uorganizer",
   "webDir": "dist",
+  "bundledWebRuntime": false,
   "server": {
-    "androidScheme": "https"
+    "androidScheme": "https",
+    "iosScheme": "https",
+    "allowNavigation": [
+      "*.base44.com",
+      "*.base44.app",
+      "*.base44.co"
+    ]
   },
   "plugins": {
     "SplashScreen": {
       "launchShowDuration": 2000,
       "launchAutoHide": true,
-      "backgroundColor": "#ffffff",
+      "backgroundColor": "#4A6CF7",
       "androidSplashResourceName": "splash",
-      "androidScaleType": "CENTER_CROP"
+      "androidScaleType": "CENTER_CROP",
+      "showSpinner": false,
+      "splashFullScreen": true,
+      "splashImmersive": true
     }
+  },
+  "android": {
+    "allowMixedContent": true,
+    "webContentsDebuggingEnabled": false,
+    "orientation": "portrait"
   }
 }

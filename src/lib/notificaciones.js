@@ -1,102 +1,132 @@
 // src/lib/notificaciones.js
 import { LocalNotifications } from '@capacitor/local-notifications';
-import { Capacitor } from '@capacitor/core';
-import { calcularPrioridad } from './sistemaExperto';
+import { calcularDiasRestantes } from './sistemaExperto';
 
-const isNative = Capacitor.isNativePlatform();
-
+// ===== SOLICITAR PERMISOS =====
 export async function solicitarPermisos() {
-  if (!isNative) return true;
   try {
+    console.log('📱 Solicitando permisos de notificaciones...');
+    
+    // ✅ SOLO USAR CAPACITOR (sin fallback web)
     const permiso = await LocalNotifications.requestPermissions();
-    return permiso.display === 'granted';
-  } catch (error) {
-    console.error('Error solicitando permisos:', error);
-    return false;
-  }
-}
-
-export async function enviarNotificacion({ titulo, cuerpo, id, fecha = null }) {
-  if (!isNative) {
-    console.log(`📱 [Notificación] ${titulo}: ${cuerpo}`);
-    return;
-  }
-
-  try {
-    const permiso = await solicitarPermisos();
-    if (!permiso) {
-      console.warn('Permisos de notificación denegados');
-      return;
+    console.log('📱 Permiso:', permiso);
+    
+    if (permiso.display === 'granted') {
+      console.log('✅ Permiso concedido');
+      return { success: true, permiso: 'granted' };
+    } else {
+      console.warn('⚠️ Permiso denegado');
+      return { success: false, permiso: 'denied' };
     }
-
-    const notificacion = {
-      id: id || Date.now(),
-      title: titulo,
-      body: cuerpo,
-      schedule: fecha ? { at: new Date(fecha) } : { at: new Date(Date.now() + 5000) },
-      sound: 'default',
-      smallIcon: 'ic_stat_icon_config_sample',
-    };
-
-    await LocalNotifications.schedule(notificacion);
-    console.log('✅ Notificación programada:', notificacion);
   } catch (error) {
-    console.error('Error enviando notificación:', error);
+    console.error('❌ Error solicitando permisos:', error);
+    return { success: false, error: error.message };
   }
 }
 
-export async function notificarTareaCritica(tarea) {
-  const titulo = `🔴 ¡Tarea Crítica!`;
-  const cuerpo = `${tarea.titulo} - ${tarea.materia}`;
-  await enviarNotificacion({
-    titulo,
-    cuerpo,
-    id: `critica-${tarea.id}`,
-  });
-}
-
-export async function recordatorioTarea(tarea) {
-  const titulo = `⏰ Recordatorio: ${tarea.titulo}`;
-  const cuerpo = `Tienes una tarea pendiente en ${tarea.materia}`;
-  await enviarNotificacion({
-    titulo,
-    cuerpo,
-    id: `recordatorio-${tarea.id}`,
-  });
-}
-
+// ===== PROGRAMAR NOTIFICACIONES =====
 export async function programarRecordatoriosCriticos(tareas) {
-  console.log('🔍 programarRecordatoriosCriticos recibió:', tareas);
-  
   if (!tareas || !Array.isArray(tareas) || tareas.length === 0) {
-    console.log('📱 No hay tareas válidas para programar recordatorios');
+    console.log('⚠️ No hay tareas');
     return;
   }
 
+  // ✅ Obtener tareas críticas
+  const tareasCriticas = tareas.filter(t => {
+    if (t.completada) return false;
+    const dias = calcularDiasRestantes(t.fecha_entrega);
+    return dias <= 2 && dias >= -1;
+  });
+
+  if (tareasCriticas.length === 0) {
+    console.log('✅ No hay tareas críticas');
+    return;
+  }
+
+  console.log(`🔔 ${tareasCriticas.length} notificaciones`);
+
+  const notifications = tareasCriticas.map((tarea, index) => {
+    const dias = calcularDiasRestantes(tarea.fecha_entrega);
+    let mensaje = '';
+    if (dias < 0) mensaje = '⚠️ ¡VENCIDA!';
+    else if (dias === 0) mensaje = '⚠️ ¡HOY!';
+    else if (dias === 1) mensaje = '⚠️ ¡MAÑANA!';
+    else if (dias === 2) mensaje = '⚠️ ¡En 2 días!';
+
+    return {
+      id: Date.now() + index + Math.floor(Math.random() * 1000),
+      title: `📚 ${tarea.materia || 'UOrganizer'}`,
+      body: `${mensaje}\n📝 ${tarea.titulo}`,
+      schedule: { at: new Date(Date.now() + 3000) },
+      sound: 'beep.wav',
+      smallIcon: 'ic_stat_icon_config_sample',
+      iconColor: '#4A6CF7',
+      actionTypeId: 'open',
+      extra: { tareaId: tarea.id }
+    };
+  });
+
   try {
-    const criticas = tareas.filter(t => {
-      try {
-        return t && !t.completada && calcularPrioridad(t).prioridad === 'rojo';
-      } catch (e) {
-        console.error('❌ Error en tarea individual:', e);
-        return false;
+    await LocalNotifications.schedule({ notifications });
+    console.log(`✅ ${notifications.length} programadas`);
+    
+    // Verificar
+    const pending = await LocalNotifications.getPending();
+    console.log(`📋 Pendientes: ${pending.notifications.length}`);
+  } catch (error) {
+    console.error('❌ Error programando:', error);
+  }
+}
+
+// ===== ESCUCHAR NOTIFICACIONES =====
+export function escucharNotificaciones() {
+  try {
+    LocalNotifications.addListener('localNotificationActionPerformed', (action) => {
+      console.log('📱 Click en notificación:', action);
+      if (action.notification.extra?.tareaId) {
+        window.location.href = `/tarea/${action.notification.extra.tareaId}`;
       }
     });
+    console.log('✅ Listener activado');
+  } catch (error) {
+    console.error('❌ Error listener:', error);
+  }
+}
+
+// ===== PROBAR NOTIFICACIÓN =====
+export async function probarNotificacion() {
+  try {
+    console.log('🔔 Probando notificación...');
     
-    console.log('📱 Tareas críticas encontradas:', criticas.length);
+    // ✅ Solo Capacitor
+    const permiso = await LocalNotifications.requestPermissions();
     
-    for (const tarea of criticas) {
-      const fechaRecordatorio = new Date();
-      fechaRecordatorio.setHours(fechaRecordatorio.getHours() + 1);
+    if (permiso.display === 'granted') {
+      const testId = Date.now();
       
-      await enviarNotificacion({
-        titulo: `🔴 ¡Tarea Crítica!`,
-        cuerpo: `${tarea.titulo} - ${tarea.materia}`,
-        id: `critica-${tarea.id}`,
-        fecha: fechaRecordatorio,
+      await LocalNotifications.schedule({
+        notifications: [{
+          id: testId,
+          title: '🔔 UOrganizer',
+          body: '✅ ¡Notificación de prueba!',
+          schedule: { at: new Date(Date.now() + 1000) },
+          sound: 'beep.wav',
+          smallIcon: 'ic_stat_icon_config_sample',
+          iconColor: '#4A6CF7'
+        }]
       });
+      
+      console.log(`✅ Notificación de prueba enviada (ID: ${testId})`);
+      
+      const pending = await LocalNotifications.getPending();
+      console.log(`📋 Pendientes: ${pending.notifications.length}`);
+      
+      alert('✅ Notificación de prueba enviada. Revisa la bandeja.');
+    } else {
+      alert('❌ Permiso denegado. Actívalo en Ajustes → Apps → UOrganizer → Permisos → Notificaciones');
     }
   } catch (error) {
-    console.error('❌ Error en programarRecordatoriosCriticos:', error);
+    console.error('❌ Error:', error);
+    alert('❌ Error: ' + error.message);
   }
 }

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import { X, Save, Loader2, Tag, Plus, Image } from 'lucide-react';
+import { X, Save, Loader2, Tag, Plus, Image, Link as LinkIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { getMaterias } from '@/lib/userProfile';
+import { getDatosPerfilActivo, getTareasDelPerfil } from '@/lib/perfiles';
 import ReactQuill from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
 import SubirImagen from '@/components/SubirImagen';
@@ -15,9 +15,12 @@ const COLORES = [
   { value: 'purple', label: 'Morado', cls: 'bg-purple-500' },
 ];
 
-const MATERIAS_SUGERIDAS = getMaterias();
-
 export default function FormularioApunte({ apunte = null, onGuardar, onCancelar, cargando = false }) {
+  const [materiasDelPerfil, setMateriasDelPerfil] = useState([]);
+  const [tareasDelPerfil, setTareasDelPerfil] = useState([]);
+  const [materiaPersonalizada, setMateriaPersonalizada] = useState('');
+  const [tareaSeleccionada, setTareaSeleccionada] = useState('');
+
   const [form, setForm] = useState({
     titulo: '',
     materia: '',
@@ -26,9 +29,70 @@ export default function FormularioApunte({ apunte = null, onGuardar, onCancelar,
     color: 'indigo',
     imagenes: [],
     videos: [],
+    tareaId: '',
+    tareaTitulo: '',
     ...apunte,
   });
   const [tagInput, setTagInput] = useState('');
+
+  // ✅ Cargar materias y tareas del perfil
+  useEffect(() => {
+    try {
+      const perfil = getDatosPerfilActivo();
+      console.log('📋 Perfil en FormularioApunte:', perfil);
+      setMateriasDelPerfil(Array.isArray(perfil?.materias) ? perfil.materias : []);
+      
+      // ✅ Cargar tareas del perfil
+      if (perfil?.id) {
+        const tareas = getTareasDelPerfil(perfil.id);
+        // Solo mostrar tareas no completadas (opcional)
+        const tareasPendientes = tareas.filter(t => !t.completada);
+        setTareasDelPerfil(tareasPendientes);
+        console.log('📋 Tareas cargadas para relacionar:', tareasPendientes);
+      }
+    } catch (error) {
+      console.error('❌ Error cargando perfil en FormularioApunte:', error);
+      setMateriasDelPerfil([]);
+      setTareasDelPerfil([]);
+    }
+  }, []);
+
+  // ✅ Si viene con tareaId predefinida, seleccionarla
+  useEffect(() => {
+    if (apunte?.tareaId) {
+      setTareaSeleccionada(apunte.tareaId);
+      const tareaEncontrada = tareasDelPerfil.find(t => t.id === apunte.tareaId);
+      if (tareaEncontrada) {
+        setForm(prev => ({
+          ...prev,
+          tareaId: apunte.tareaId,
+          tareaTitulo: tareaEncontrada.titulo,
+          materia: tareaEncontrada.materia || prev.materia
+        }));
+      }
+    }
+  }, [apunte?.tareaId, tareasDelPerfil]);
+
+  // ✅ Cuando se selecciona una tarea, auto-completar materia
+  useEffect(() => {
+    if (tareaSeleccionada) {
+      const tarea = tareasDelPerfil.find(t => t.id === tareaSeleccionada);
+      if (tarea) {
+        setForm(prev => ({
+          ...prev,
+          tareaId: tareaSeleccionada,
+          tareaTitulo: tarea.titulo,
+          materia: tarea.materia || prev.materia
+        }));
+      }
+    } else {
+      setForm(prev => ({
+        ...prev,
+        tareaId: '',
+        tareaTitulo: ''
+      }));
+    }
+  }, [tareaSeleccionada, tareasDelPerfil]);
 
   // Recuperar medios de localStorage (para web)
   useEffect(() => {
@@ -79,37 +143,55 @@ export default function FormularioApunte({ apunte = null, onGuardar, onCancelar,
     handleChange('videos', form.videos.filter(v => v.id !== id));
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    
-    if (!form.titulo.trim()) {
-      alert('Por favor ingresa un título');
-      return;
-    }
-    if (!form.materia.trim()) {
-      alert('Por favor ingresa una materia');
-      return;
-    }
+ const handleSubmit = async (e) => {
+  e.preventDefault();
+  
+  if (!form.titulo.trim()) {
+    alert('Por favor ingresa un título');
+    return;
+  }
+  
+  let materiaFinal = form.materia;
+  if (materiaFinal === 'otra' && materiaPersonalizada.trim()) {
+    materiaFinal = materiaPersonalizada.trim();
+  }
+  
+  if (!materiaFinal.trim()) {
+    alert('Por favor selecciona o escribe una materia');
+    return;
+  }
 
-    // Limpiar localStorage temporal después de guardar
-    localStorage.removeItem('unefa_media_temp');
+  // Limpiar localStorage temporal después de guardar
+  localStorage.removeItem('unefa_media_temp');
 
-    const datosAGuardar = {
-      ...form,
-      imagenes: form.imagenes.map(img => ({
-        id: img.id,
-        url: img.url,
-        nombre: img.nombre || 'imagen.jpg',
-      })),
-      videos: form.videos.map(v => ({
-        id: v.id,
-        url: v.url,
-        nombre: v.nombre || 'video.mp4',
-      }))
-    };
+  // ✅ Asegurar que las imágenes y videos se guarden con URL completa
+  const imagenesGuardar = form.imagenes.map(img => ({
+    id: img.id || Date.now().toString(36) + Math.random().toString(36).substring(2, 6),
+    url: img.url || img,
+    nombre: img.nombre || 'imagen.jpg',
+  }));
 
-    await onGuardar(datosAGuardar);
+  const videosGuardar = form.videos.map(v => ({
+    id: v.id || Date.now().toString(36) + Math.random().toString(36).substring(2, 6),
+    url: v.url || v,
+    nombre: v.nombre || 'video.mp4',
+  }));
+
+  const datosAGuardar = {
+    ...form,
+    materia: materiaFinal,
+    tareaId: tareaSeleccionada || '',
+    tareaTitulo: tareaSeleccionada ? form.tareaTitulo : '',
+    imagenes: imagenesGuardar,
+    videos: videosGuardar
   };
+
+  console.log('📤 Enviando apunte con imágenes:', datosAGuardar);
+  await onGuardar(datosAGuardar);
+};
+
+  const esOtra = form.materia === 'otra';
+  const tieneTareas = tareasDelPerfil.length > 0;
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
@@ -128,23 +210,68 @@ export default function FormularioApunte({ apunte = null, onGuardar, onCancelar,
         />
       </div>
 
+      {/* ✅ SELECTOR DE TAREAS RELACIONADAS */}
+      <div className="space-y-1.5">
+        <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide flex items-center gap-1">
+          <LinkIcon className="w-3 h-3" /> Relacionar con Tarea (opcional)
+        </label>
+        
+        {tieneTareas ? (
+          <select
+            value={tareaSeleccionada}
+            onChange={e => setTareaSeleccionada(e.target.value)}
+            className="w-full px-4 py-3 rounded-xl bg-card border-2 border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition"
+          >
+            <option value="">📌 Sin relación (apunte suelto)</option>
+            {tareasDelPerfil.map(t => (
+              <option key={t.id} value={t.id}>
+                📝 {t.titulo} {t.materia ? `(${t.materia})` : ''}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <p className="text-sm text-muted-foreground bg-muted/20 rounded-xl p-3 border border-border">
+            💡 No hay tareas pendientes. Puedes crear este apunte sin relación.
+          </p>
+        )}
+
+        {tareaSeleccionada && (
+          <div className="flex items-center gap-2 text-xs text-primary bg-primary/5 rounded-lg px-3 py-2 border border-primary/20">
+            <LinkIcon className="w-3 h-3" />
+            <span>Relacionado con: <strong>{form.tareaTitulo}</strong></span>
+          </div>
+        )}
+      </div>
+
       {/* Materia */}
       <div className="space-y-1.5">
         <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide">
           📚 Materia *
         </label>
-        <input
-          type="text"
+        <select
           value={form.materia}
           onChange={e => handleChange('materia', e.target.value)}
-          placeholder="Ej: Física I"
+          className="w-full px-4 py-3 rounded-xl bg-card border-2 border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition"
           required
-          list="materias-apunte-list"
-          className="w-full px-4 py-3 rounded-xl bg-card border-2 border-border text-foreground placeholder:text-muted-foreground/50 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition"
-        />
-        <datalist id="materias-apunte-list">
-          {MATERIAS_SUGERIDAS.map(m => <option key={m} value={m} />)}
-        </datalist>
+        >
+          <option value="">Selecciona una materia</option>
+          {materiasDelPerfil.map(m => (
+            <option key={m} value={m}>{m}</option>
+          ))}
+          {materiasDelPerfil.length > 0 && <option value="otra">➕ Otra (escribir manual)</option>}
+          {materiasDelPerfil.length === 0 && <option value="otra">✏️ Escribir manualmente</option>}
+        </select>
+
+        {esOtra && (
+          <input
+            type="text"
+            value={materiaPersonalizada}
+            onChange={e => setMateriaPersonalizada(e.target.value)}
+            placeholder="Escribe el nombre de la materia"
+            className="w-full mt-2 px-4 py-3 rounded-xl bg-card border-2 border-border text-foreground placeholder:text-muted-foreground/50 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition"
+            autoFocus
+          />
+        )}
       </div>
 
       {/* Color */}
@@ -192,7 +319,7 @@ export default function FormularioApunte({ apunte = null, onGuardar, onCancelar,
         </div>
       </div>
 
-      {/* ===== SUBIR IMÁGENES Y VIDEOS ===== */}
+      {/* Subir imágenes y videos */}
       <div className="space-y-1.5">
         <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide flex items-center gap-2">
           <Image className="w-3 h-3" /> Archivos multimedia
@@ -204,8 +331,8 @@ export default function FormularioApunte({ apunte = null, onGuardar, onCancelar,
           onEliminarImagen={handleEliminarImagen}
           onAgregarVideo={handleAgregarVideo}
           onEliminarVideo={handleEliminarVideo}
-          maxImages={10}
-          maxVideos={5}
+          maxImages={20}
+          maxVideos={20}
         />
       </div>
 
@@ -260,7 +387,7 @@ export default function FormularioApunte({ apunte = null, onGuardar, onCancelar,
         <button
           type="submit"
           disabled={cargando}
-          className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/80 disabled:opacity-60 transition-all"
+          className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/80 disabled:opacity-60 transition-all active:scale-95"
         >
           {cargando ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           Guardar

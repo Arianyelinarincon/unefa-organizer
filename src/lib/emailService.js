@@ -1,28 +1,46 @@
 // src/lib/emailService.js
-import emailjs from '@emailjs/browser';
 
-// ===== CREDENCIALES DE EMAILJS (se cargan desde .env.local) =====
-const PUBLIC_KEY = import.meta.env.VITE_EMAILJS_PUBLIC_KEY || 'user_abc123def456';
-const SERVICE_ID = import.meta.env.VITE_EMAILJS_SERVICE_ID || 'service_abc123';
-const TEMPLATE_ID = import.meta.env.VITE_EMAILJS_TEMPLATE_ID || 'template_xyz789';
-
-// Inicializar EmailJS
-emailjs.init(PUBLIC_KEY);
+// ✅ CONFIGURACIÓN DE EMAILJS
+const EMAILJS_CONFIG = {
+  serviceId: 'service_3gjd272',
+  templateId: 'template_g0rjwa5',
+  userId: 'S2Y4k7G1Ue7EABt0n'
+};
 
 // ===== ENVIAR CÓDIGO DE RECUPERACIÓN =====
 export async function enviarCodigoRecuperacion(email, nombre, codigo) {
-    try {
-        const templateParams = {
-            nombre: nombre,
-            email: email,
-            codigo: codigo,
-        };
-
-        const response = await emailjs.send(SERVICE_ID, TEMPLATE_ID, templateParams);
-        
-        return { success: true, message: 'Correo enviado correctamente' };
-    } catch (error) {
-        console.error('Error al enviar correo:', error);
-        return { success: false, error: 'No se pudo enviar el correo' };
+  console.log('📧 Enviando código de recuperación a:', email);
+  console.log('📧 Código:', codigo);
+  
+  try {
+    const response = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        service_id: EMAILJS_CONFIG.serviceId,
+        template_id: EMAILJS_CONFIG.templateId,
+        user_id: EMAILJS_CONFIG.userId,
+        template_params: {
+          to_email: email,
+          to_name: nombre,
+          codigo: codigo
+        }
+      })
+    });
+    
+    const result = await response.text();
+    console.log('📧 Respuesta de EmailJS:', result);
+    
+    if (response.ok) {
+      return { success: true, message: 'Correo enviado correctamente' };
+    } else {
+      console.error('❌ EmailJS error:', result);
+      return { success: false, error: result };
     }
+  } catch (error) {
+    console.error('❌ Error enviando correo:', error);
+    return { success: false, error: error.message };
+  }
 }
